@@ -305,5 +305,11 @@
   "accessDescription.hash": {
     "message": "After logging into your iletimerkezi.com panel, the hash created using the API Key and Secret Key, which you can create from the settings section, should be written in this field. It is mandatory to send it when making a request.",
     "description": "The hash of the accessDescription.hash"
+  },
+  "requestUrl.copy": {
+    "message": "Copy"
+  },
+  "requestUrl.copied": {
+    "message": "Copied"
   }
 }

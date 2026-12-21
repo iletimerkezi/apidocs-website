@@ -154,5 +154,25 @@
   "sidebar.tutorialSidebar.category.ASP ile SMS Gönder": {
     "message": "Send SMS with ASP",
     "description": "The label for category Örnek Kodlar in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.İzin (İYS) API": {
+    "message": "Consent (İYS) API",
+    "description": "The label for category İzin (İYS) API in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.Gelen SMS API": {
+    "message": "Inbox SMS API",
+    "description": "The label for category Gelen SMS API in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.Gelen SMS Listesi": {
+    "message": "Inbox SMS List",
+    "description": "The label for category Gelen SMS Listesi in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.Grup Bilgisi": {
+    "message": "Group Info",
+    "description": "The label for category Grup Bilgisi in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.SMS Rapor Özetleri": {
+    "message": "SMS Report Summaries",
+    "description": "The label for category SMS Rapor Özetleri in sidebar tutorialSidebar"
   }
 }
