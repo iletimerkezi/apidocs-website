@@ -144,6 +144,11 @@ export default function ErrorCodeTable({codes = [], type = "XML"}) {
       code: 475,
       message: "Alıcı sayısı 5000 kişiyi geçemez.",
       description: "Tek bir istekte en fazla 5000 alıcıya işlem yapabilirsiniz."
+    },
+    {
+      code: 503,
+      message: "Sunucu geçici olarak servis dışı",
+      description: "Sunucu veya bağlı olduğu servis (örneğin İYS) geçici olarak yanıt veremediğinde bu hatayı alırsınız. İsteğinizi kısa bir süre sonra tekrar deneyebilirsiniz."
     }
   ]
 

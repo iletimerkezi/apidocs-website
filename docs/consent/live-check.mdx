@@ -1,0 +1,123 @@
+---
+slug: /izin/canli-sorgula/json
+sidebar_label: Canlı İzin Sorgula
+sidebar_position: 3
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import AccessDescription from '@site/src/components/AccessDescription';
+import ResponseStatus from '@site/src/components/ResponseStatus';
+import ErrorCodeTable from '@site/src/components/ErrorCodeTable';
+
+# JSON Post API
+Bir veya birden fazla alıcının (cep telefonu numarası veya e-posta adresi) izin durumunu, HTTP protokolünün POST metodunu kullanarak, JSON formatında ileterek doğrudan İYS (İleti Yönetim Sistemi) üzerinden canlı olarak sorgulamak isterseniz, aşağıdaki yönergeleri takip edebilirsiniz.
+
+:::info İzin Sorgula ile farkı
+[İzin Sorgula](/izin/sorgula/json) yalnızca iletiMerkezi üzerinden bildirdiğiniz izin kayıtlarına bakar. Canlı İzin Sorgula ise her istekte İYS'ye sorar ve alıcının İYS'deki o anki durumunu döner. Sorgu sonucu hesabınızdaki izin kayıtlarını değiştirmez.
+:::
+
+Bu servisi kullanabilmek için hesabınızda aktif bir izin yönetimi aboneliği ve tanımlı bir İYS entegrasyonu bulunmalıdır. Tek bir istekte en fazla 5000 alıcı sorgulanabilir.
+
+## İstek yapılacak adres
+
+<RequestURL type="POST" url="https://api.iletimerkezi.com/v1/consent/live/check/json" />
+
+## İstek İçeriği (Body)
+
+```json
+{
+  "request": {
+    "authentication": {
+      "key": "",
+      "hash": ""
+    },
+    "consent": {
+      "brandCode": "696422",
+      "type": "MESAJ",
+      "recipientType": "BIREYSEL",
+      "recipients": {
+        "recipient": [
+          "+905051234567",
+          "05321234567",
+          "test@emarka.com.tr",
+          "12345"
+        ]
+      }
+    }
+  }
+}
+```
+
+### Tanımlar
+
+Sunucuya yapılacak olan istek <Badge>request</Badge> etiketi ile sarmalanmalıdır. Bu etiketin alt etiketlerinin tanımları aşağıdaki gibidir:
+
+<AccessDescription />
+
+#### consent
+Sorgulanacak izin bilgilerini içeren etiket.
+
++ **brandCode:** İzin bilgileri sorgulanacak markanın kodu. Marka hesabınızda tanımlı olmalıdır.
++ **type:** İzin türü. <Badge>MESAJ</Badge>, <Badge>EPOSTA</Badge> veya <Badge>ARAMA</Badge> değerlerini alabilir.
++ **recipientType:** İzin bilgisi sorgulanacak liste türü. <Badge>BIREYSEL</Badge> veya <Badge>TACIR</Badge> değerlerini alabilir.
++ **recipients:** Sorgulanacak alıcıları içeren etiket.
+  + **recipient:** İzin bilgisi sorgulanacak cep telefonu numaraları veya e-posta adresleri dizisi. En az 1, en fazla 5000 alıcı gönderilebilir. Tekrar eden alıcılar tek sefer sorgulanır.
+
+## Sunucu yanıtı
+
+```json
+{
+  "response": {
+    "status": {
+      "code": 200,
+      "message": "İşlem başarılı"
+    },
+    "consent": {
+      "brandCode": 696422,
+      "recipientType": "BIREYSEL",
+      "type": "MESAJ",
+      "approved": {
+        "recipient": [
+          "+905051234567"
+        ]
+      },
+      "notApproved": {
+        "recipient": [
+          "+905321234567",
+          "test@emarka.com.tr"
+        ]
+      },
+      "invalid": {
+        "recipient": [
+          "12345"
+        ]
+      }
+    }
+  }
+}
+```
+
+### Tanımlar
+
+Sunucudan gelen yanıt her zaman <Badge>response</Badge> etiketi ile sarmalanmıştır. Bu etiketin alt etiketlerinin tanımı aşağıdaki gibidir:
+
+<ResponseStatus />
+
+#### consent
+Sorgu sonucunu içeren etiket.
+
++ **brandCode:** İzin bilgileri sorgulanan markanın kodu.
++ **recipientType:** İzin bilgisi sorgulanan liste türü. <Badge>BIREYSEL</Badge> veya <Badge>TACIR</Badge>
++ **type:** İzin türü. <Badge>MESAJ</Badge>, <Badge>EPOSTA</Badge> veya <Badge>ARAMA</Badge> değerlerinden biri olabilir.
++ **approved.recipient:** İYS'de izin durumu <Badge>ONAY</Badge> olan alıcılar.
++ **notApproved.recipient:** İYS'de onayı bulunmayan alıcılar. Bu alıcıların durumu <Badge>RET</Badge> olabilir veya İYS'de hiç kayıtları bulunmayabilir; İYS bu iki durumu ayırt etmez.
++ **invalid.recipient:** Geçerli bir cep telefonu numarası veya e-posta adresi olmadığı için sorgulanmayan alıcılar. Gönderdiğiniz şekliyle döner.
+
+:::note
+Yanıttaki cep telefonu numaraları uluslararası formatta (örneğin <Badge>+905321234567</Badge>), e-posta adresleri küçük harfle döner.
+:::
+
+## Hata Kodları
+
+<ErrorCodeTable codes={[400, 401, 403, 404, 422, 470, 475, 503]} type="JSON" />

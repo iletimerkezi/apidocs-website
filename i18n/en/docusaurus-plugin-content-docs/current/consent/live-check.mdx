@@ -1,0 +1,123 @@
+---
+slug: /izin/canli-sorgula/json
+sidebar_label: Live Consent Check
+sidebar_position: 3
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import AccessDescription from '@site/src/components/AccessDescription';
+import ResponseStatus from '@site/src/components/ResponseStatus';
+import ErrorCodeTable from '@site/src/components/ErrorCodeTable';
+
+# JSON Post API
+To check the consent status of one or more recipients (mobile phone numbers or email addresses) live on İYS (the Turkish Message Management System), send them to the server in JSON format using the HTTP POST method. Follow the instructions below.
+
+:::info Difference from Check Consent
+[Check Consent](/izin/sorgula/json) only looks at the consent records you have submitted through iletiMerkezi. Live Consent Check queries İYS on every request and returns the recipient's current status on İYS. The result does not change the consent records in your account.
+:::
+
+To use this service, your account must have an active consent management subscription and a configured İYS integration. Up to 5000 recipients can be checked in a single request.
+
+## Request URL
+
+<RequestURL type="POST" url="https://api.iletimerkezi.com/v1/consent/live/check/json" />
+
+## Request Body
+
+```json
+{
+  "request": {
+    "authentication": {
+      "key": "",
+      "hash": ""
+    },
+    "consent": {
+      "brandCode": "696422",
+      "type": "MESAJ",
+      "recipientType": "BIREYSEL",
+      "recipients": {
+        "recipient": [
+          "+905051234567",
+          "05321234567",
+          "test@emarka.com.tr",
+          "12345"
+        ]
+      }
+    }
+  }
+}
+```
+
+### Definitions
+
+The request sent to the server must be wrapped with the <Badge>request</Badge> tag. Definitions for its child tags are as follows:
+
+<AccessDescription />
+
+#### consent
+Tag that contains the consent information to be checked.
+
++ **brandCode:** The code of the brand whose consent information will be queried. The brand must be defined in your account.
++ **type:** Consent type. Can be <Badge>MESAJ</Badge>, <Badge>EPOSTA</Badge>, or <Badge>ARAMA</Badge>.
++ **recipientType:** The list type for the consent query. Can be <Badge>BIREYSEL</Badge> or <Badge>TACIR</Badge>.
++ **recipients:** Tag that contains the recipients to be checked.
+  + **recipient:** Array of phone numbers or email addresses whose consent will be queried. At least 1 and at most 5000 recipients can be sent. Duplicate recipients are checked once.
+
+## Server Response
+
+```json
+{
+  "response": {
+    "status": {
+      "code": 200,
+      "message": "İşlem başarılı"
+    },
+    "consent": {
+      "brandCode": 696422,
+      "recipientType": "BIREYSEL",
+      "type": "MESAJ",
+      "approved": {
+        "recipient": [
+          "+905051234567"
+        ]
+      },
+      "notApproved": {
+        "recipient": [
+          "+905321234567",
+          "test@emarka.com.tr"
+        ]
+      },
+      "invalid": {
+        "recipient": [
+          "12345"
+        ]
+      }
+    }
+  }
+}
+```
+
+### Definitions
+
+The server response is always wrapped in the <Badge>response</Badge> tag. Definitions for its child tags are as follows:
+
+<ResponseStatus />
+
+#### consent
+Tag that contains the result of the query.
+
++ **brandCode:** The code of the brand that was queried.
++ **recipientType:** The list type for the queried consent. <Badge>BIREYSEL</Badge> or <Badge>TACIR</Badge>.
++ **type:** Consent type. One of <Badge>MESAJ</Badge>, <Badge>EPOSTA</Badge>, or <Badge>ARAMA</Badge>.
++ **approved.recipient:** Recipients whose consent status on İYS is <Badge>ONAY</Badge> (approved).
++ **notApproved.recipient:** Recipients with no approval on İYS. Their status may be <Badge>RET</Badge> (rejected) or they may have no record on İYS at all; İYS does not distinguish between the two.
++ **invalid.recipient:** Recipients that were not checked because they are not a valid mobile phone number or email address. Returned as you sent them.
+
+:::note
+Phone numbers in the response are returned in international format (for example <Badge>+905321234567</Badge>) and email addresses in lowercase.
+:::
+
+## Error Codes
+
+<ErrorCodeTable codes={[400, 401, 403, 404, 422, 470, 475, 503]} type="JSON" />

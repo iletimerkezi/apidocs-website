@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import {CopyToClipboard} from 'react-copy-to-clipboard';
+import Translate from '@docusaurus/Translate';
 
 export default function RequestURL({children, type, url}) {
 
@@ -17,7 +18,9 @@ export default function RequestURL({children, type, url}) {
 					text={url}
 					onCopy={() => setCopy(true)}>
 					<button className="request-copy-button clean-btn button button--secondary button--sm">
-						{copy ? "Kopyalandı" : "Kopyala"}
+						{copy ?
+							<Translate id="requestUrl.copied">Kopyalandı</Translate> :
+							<Translate id="requestUrl.copy">Kopyala</Translate>}
 					</button>
 				</CopyToClipboard>
 			</code>
