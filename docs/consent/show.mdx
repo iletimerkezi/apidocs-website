@@ -13,7 +13,11 @@ import ResponseStatus from '@site/src/components/ResponseStatus';
 import ErrorCodeTable from '@site/src/components/ErrorCodeTable';
 
 # JSON Post API
-SMS gönderilmesini istemediğiniz bir cep telefonu numarasını, HTTP protokolünün POST metodunu kullanarak, JSON formatında ileterek engellenmiş numara listenize eklemek isterseniz, aşağıdaki yönergeleri takip edebilirsiniz.
+Bir cep telefonu numarasının veya e-posta adresinin hesabınızda kayıtlı izin bilgisini, HTTP protokolünün POST metodunu kullanarak, JSON formatında ileterek sorgulamak isterseniz, aşağıdaki yönergeleri takip edebilirsiniz.
+
+:::info
+Bu servis yalnızca iletiMerkezi üzerinden bildirdiğiniz izin kayıtlarına bakar, İYS'ye sorgu yapmaz. Alıcının İYS'deki güncel durumunu öğrenmek için [Canlı İzin Sorgula](/izin/canli-sorgula/json) servisini kullanabilirsiniz.
+:::
 
 ## İstek yapılacak adres
 

@@ -13,7 +13,11 @@ import ResponseStatus from '@site/src/components/ResponseStatus';
 import ErrorCodeTable from '@site/src/components/ErrorCodeTable';
 
 # JSON Post API
-To add a mobile phone number that you do not want to receive SMS to your blocked number list, send it to the server in JSON format using the HTTP POST method. Follow the instructions below.
+To query the consent information recorded in your account for a mobile phone number or email address, send it to the server in JSON format using the HTTP POST method. Follow the instructions below.
+
+:::info
+This service only looks at the consent records you have submitted through iletiMerkezi; it does not query İYS. To get the recipient's current status on İYS, use the [Live Consent Check](/izin/canli-sorgula/json) service.
+:::
 
 ## Request URL
 
