@@ -1,0 +1,59 @@
+---
+slug: /dogrulama/hata-kodlari
+sidebar_label: Hata Kodları
+sidebar_position: 9
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Hata Kodları
+
+Doğrulama API'si sonucu HTTP durum koduyla bildirir. Başarılı istekler `200` ya da `201` döner; hatalı isteklerde gövde her zaman aşağıdaki biçimdedir:
+
+```json
+{
+  "error": {
+    "code": "rate_limited",
+    "message": "Too many verifications for this recipient. Try again later."
+  }
+}
+```
+
+| Alan | Açıklama |
+| --- | --- |
+| `error.code` | Hatanın sabit kodu. Programınızda bu alana göre karar verin. |
+| `error.message` | Hatanın İngilizce açıklaması. Geliştirici içindir; metni değişebilir, son kullanıcıya göstermeyin ve koşullarınızı bu metne bağlamayın. |
+
+## Kod listesi
+
+| HTTP | `code` | Ne zaman | Ne yapmalı |
+| --- | --- | --- | --- |
+| 400 | `invalid_request` | Eksik ya da hatalı alan, JSON olmayan ya da çok büyük gövde, alıcıya ulaşamayan kanal, farklı gövdeyle yinelenen `Idempotency-Key` | İsteği düzeltin; `message` hangi alanın hatalı olduğunu söyler |
+| 400 | `invalid_number` | `to` geçerli bir telefon numarası ya da e-posta adresi değil | Kullanıcıdan numarayı ya da adresi yeniden isteyin |
+| 400 | `invalid_code_format` | Kod 4–10 harf ve rakamdan oluşan bir metin değil | Kodu metin olarak gönderin; deneme hakkından düşmez |
+| 401 | `unauthorized` | Anahtar yok, hatalı, iptal edilmiş ya da uygulama kapalı | `Authorization` başlığını ve anahtarı kontrol edin |
+| 402 | `insufficient_balance` | Doğrulama bakiyeniz bu gönderimi karşılamıyor | Panelden bakiye yükleyin |
+| 403 | `forbidden` | Anahtarın türü bu uç için yetkili değil | Sunucu anahtarınızı kullanın |
+| 403 | `channel_disabled` | Alıcıya ulaşabilecek kanal uygulamanızda kapalı | Kanalı panelden açın ya da `channels` listesini düzeltin |
+| 403 | `country_blocked` | Uygulamanız bu ülkeye kod göndermiyor | Uygulamanın ülke ayarını kontrol edin |
+| 404 | `session_not_found` | Bu kimlikle bir doğrulama yok, silinmiş ya da başka bir uygulamaya ait | Kimliği ve kullandığınız anahtarı kontrol edin |
+| 404 | `not_found` | Böyle bir uç yok | Adresi ve HTTP metodunu kontrol edin |
+| 409 | `session_closed` | Doğrulama artık beklemede değil | Yeni bir doğrulama başlatın |
+| 409 | `max_sends_reached` | Doğrulamanın gönderim hakkı bitti | Yeni bir doğrulama başlatın |
+| 429 | `rate_limited` | Aynı alıcıya ya da uygulamanın tamamında çok fazla doğrulama; ya da süren bir gönderim varken yeniden gönderme | `Retry-After` başlığındaki saniye kadar bekleyin |
+| 429 | `daily_limit_reached` | Uygulamanızın günlük gönderim ya da harcama tavanına ulaşıldı | Tavanı panelden yükseltin ya da ertesi günü bekleyin |
+| 500 | `internal_error` | Bizim tarafımızda bir hata | İsteği yineleyin; sürerse destek ekibimize ulaşın |
+| 503 | `channel_unavailable` | Kod hiçbir kanaldan gönderilemedi | Kısa süre sonra yeniden deneyin; ücret kesilmez |
+| 503 | `session_unavailable` | Doğrulamanın bulunduğu altyapıya şu an ulaşılamıyor | Bu doğrulama kurtarılamaz; yeni bir doğrulama başlatın |
+
+## Retry-After başlığı
+
+`429` yanıtları <Badge>Retry-After</Badge> başlığı taşır. Değer, yeniden denemeden önce beklemeniz gereken süredir (saniye). `daily_limit_reached` yanıtında bu süre Türkiye saatiyle gece yarısına kalan süredir.
+
+## İstekleri yinelemek
+
+- `500` ve `503` yanıtlarında ya da yanıt alamadığınızda isteği yineleyebilirsiniz. Bir API adresi yanıt vermiyorsa [öbür adresi](/dogrulama/giris#api-adresleri) deneyin.
+- Doğrulama başlatma isteğini yinelerken kullanıcıya iki kod gitmemesi için [Idempotency-Key](/dogrulama/baslat#idempotency-key) başlığını kullanın.
+- Sorgulama ve iptal isteklerini yinelemek güvenlidir.
+- Kod kontrolü isteğine yanıt alamadıysanız, yinelemeden önce doğrulamayı [sorgulayın](/dogrulama/sorgula): ilk istek ulaştıysa doğrulama `approved` olmuştur ve yinelenen kontrol `409 session_closed` döner.
+- `4xx` yanıtlarını (429 dışında) aynı hâliyle yinelemeyin; istek düzeltilmeden sonuç değişmez.

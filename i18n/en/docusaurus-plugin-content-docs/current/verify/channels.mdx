@@ -1,0 +1,87 @@
+---
+slug: /dogrulama/kanallar
+sidebar_label: Channels and Routing
+sidebar_position: 6
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Channels and Routing
+
+The code can be sent over three channels. Which channel is used, and in what order, is set by your application's **Channels** settings in the panel; you can also change the order for a single request through the API.
+
+| Channel | Value | Recipient |
+| --- | --- | --- |
+| SMS | `sms` | Phone number |
+| WhatsApp | `whatsapp` | Phone number |
+| Email | `email` | Email address |
+
+The kind of recipient decides which channels can be used: a phone number is verified over `sms` and `whatsapp`, an email address only over `email`.
+
+## Application settings
+
+The settings below are made in the panel, on your application's **Channels** tab.
+
+| Setting | Description | Default |
+| --- | --- | --- |
+| Channels switched on, and their order | A channel that is not in the list is off and is never used. | SMS only |
+| Channel selection strategy | **In the channel order:** the order of the list. **Cheapest channel first:** the cheapest channel for the number's country is tried first. **Most used channel first:** the channel people in that country use most is tried first. | In the channel order |
+| Countries | Separately for SMS and WhatsApp: every country, only the selected countries, or every country except the selected ones. The country is taken from the number's country code. | Every country |
+| Wait before the next attempt | How long an unverified code waits before it is sent again or the next channel takes over, 10–600 seconds. When turned off, nothing is resent automatically. | 40 seconds |
+| Attempts per channel | How many times a channel sends the code before the next channel takes over, 1–5. | 1 |
+
+## Choosing channels in the request
+
+If you send <Badge>channels</Badge> in the [Start a Verification](/dogrulama/baslat) request, your list is used for that verification instead of the application's channel order:
+
+```json
+{
+  "to": "+905321234567",
+  "channels": ["whatsapp", "sms"]
+}
+```
+
+- The list selects among the channels that are switched on for your application and sets their order. A channel that is off cannot be switched on by a request; if none of the channels in your list is on, `403 channel_disabled` is returned.
+- If the number's country is not open on any of the remaining channels, `403 country_blocked` is returned.
+- If none of the channels in your list can reach the recipient (only `sms` for an email address, for example), `400 invalid_request` is returned.
+- When `channels` is sent, the application's channel selection strategy (cheapest, most used) is not applied to that request; the order is the one you wrote.
+
+## Channel hand-over {#kanal-gecisi}
+
+The channel order moves forward in two cases:
+
+1. **The channel does not accept the code right away** (the provider cannot be reached, the number is not on that channel): the next channel is tried within the same request. `channel` in the response is the channel that took the code.
+2. **The code is not verified within the wait time:** the delivery status of the last send is looked up first. If the message was delivered, nothing more is sent and the `delivery` field becomes `delivered`. If it was not delivered, or the status is not known, the same code is sent again: over the same channel while that channel has attempts left, otherwise over the next channel. `sends` goes up by one and a [`verification.sent`](/dogrulama/webhook) event is produced.
+
+Every code that goes out automatically counts like one sent by a [Resend the Code](/dogrulama/yeniden-gonder) request: it is charged at the price of its channel and uses up one of the sends. If the balance or the remaining sends do not allow it, nothing is sent and the verification keeps waiting on its current channel.
+
+A resend request follows the same order: when `channel` is left out, the code goes over the same channel until its attempts are used up, then over the next channel. When no other channel is left, the last one is used.
+
+:::note Delivery status
+Delivery status is currently known only for part of the sends on the SMS channel. For other sends the `delivery` field stays `null` and the code is sent again when the wait time runs out.
+:::
+
+### Starting a new verification for the same recipient
+
+When a user asks for the code again and your system starts **a new verification** for the same recipient instead of a resend request, the codes sent to that recipient in the last 10 minutes still count: the new verification also starts on the same channel until that channel's attempts are used up, then on the next channel. This way a user who cannot receive the SMS can get the code over WhatsApp on the second try.
+
+The count starts over when a code is verified or when 10 minutes have passed since the last send. If you send `channels` in the request, the count is not applied.
+
+## Message language
+
+The language of the message is decided in this order:
+
+1. The <Badge>locale</Badge> you sent with the request (such as `tr` or `en-US`; only the language part is used).
+2. For a phone number, the country code of the number (+90 Turkish, +49 German, +33 French…).
+3. For an email address, your application's default language.
+
+Built-in message texts exist in Turkish, English, German, French, Spanish, Russian and Arabic. Numbers whose language cannot be told from the country code get the English message. The chosen language is returned in the `locale` field of the response.
+
+## Message templates
+
+To use your own message instead of the built-in texts, add SMS and email templates in the panel, on your application's **Message templates** tab. You can define a separate template per language, or a single message that goes out in every language.
+
+- Variables a template can use: `{code}` (the code, required), `{app}` (your application's name) and `{minutes}` (the code's lifetime in minutes).
+- An SMS template can be at most 300 characters. An email template needs a subject.
+- Templates are used after they are approved. For sends where the template is waiting for approval or does not exist in that language, the approved template in your application's default language is used, and the built-in text if there is none.
+- WhatsApp messages go out with a fixed verification template approved by WhatsApp; your own templates do not affect this channel.

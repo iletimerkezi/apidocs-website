@@ -1,0 +1,61 @@
+---
+slug: /dogrulama/sorgula
+sidebar_label: Doğrulama Sorgula
+sidebar_position: 5
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import {VERIFY_URL} from '@site/src/verify';
+
+# Doğrulama Sorgula
+
+Bir doğrulamanın güncel durumunu döner. Kodun hangi kanaldan gittiğini, kalan deneme ve gönderim hakkını ya da doğrulamanın nasıl kapandığını öğrenmek için kullanılır.
+
+## İstek yapılacak adres
+
+<RequestURL type="GET" url={`${VERIFY_URL}/v1/verifications/{id}`} />
+
+## Sunucu yanıtı
+
+`200` durum koduyla [doğrulama nesnesini](/dogrulama/giris#dogrulama-nesnesi) döner.
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "expired",
+  "env": "live",
+  "to": "+90532*****67",
+  "channel": "sms",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 1,
+  "attempts_left": 4,
+  "sends": 2,
+  "sends_left": 3,
+  "delivery": "delivered",
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": "2026-12-21T23:21:17.352Z"
+}
+```
+
+- Doğrulama sürerken `to` alanı açık döner; kapandıktan sonra maskelenir.
+- Kapanan doğrulama 24 saat boyunca sorgulanabilir. Sonrasında silinir ve `404 session_not_found` döner.
+- Kod hiçbir yanıtta yer almaz.
+
+:::tip
+Doğrulamanın sonucunu öğrenmek için bu ucu aralıklarla sorgulamak yerine [webhook](/dogrulama/webhook) kullanabilirsiniz.
+:::
+
+## Hata Kodları
+
+| HTTP | `code` | Ne zaman |
+| --- | --- | --- |
+| 401 | `unauthorized` | Anahtar yok, hatalı ya da iptal edilmiş |
+| 404 | `session_not_found` | Bu kimlikle bir doğrulama yok, silinmiş ya da başka bir uygulamaya ait |
+| 503 | `session_unavailable` | Doğrulamanın bulunduğu altyapıya şu an ulaşılamıyor |
+
+Bütün kodlar için [Hata Kodları](/dogrulama/hata-kodlari) sayfasına bakın.

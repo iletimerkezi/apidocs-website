@@ -1,0 +1,67 @@
+---
+slug: /dogrulama/limitler
+sidebar_label: Limits, Testing and Balance
+sidebar_position: 7
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Limits, Testing and Balance
+
+## Test environment
+
+For requests made with a test key (`ilm_test_…`):
+
+- No message is sent.
+- The code is always all zeros: `000000` for a 6-digit code, `0000` for a 4-digit code. If you sent your own `code` in the request, that one applies.
+- Nothing is charged, and rate limits and daily ceilings are not applied.
+- Everything else (attempts, lifetime, statuses, webhooks) behaves as in the live environment. The `env` field of the response is `test`.
+
+You can run your integration and your automated tests with a test key.
+
+## Test recipients {#test-alicilari}
+
+When you need an end-to-end run with a live key (for the account you hand to an app store review team, for example), you can define **test recipients** for your application. On your application's **Test user** tab in the panel you enter up to 10 recipients (phone numbers or email addresses) and a fixed code (4–8 characters) for each.
+
+When a verification is started for one of these recipients with a live key:
+
+- No message is sent and nothing is charged.
+- The code is always the one you defined.
+- Rate limits are not applied.
+- The `test_recipient` field is `true` in the response and in webhooks.
+
+## Rate limits
+
+Two separate limits work in the live environment. When a limit is exceeded the request gets `429 rate_limited`, and the <Badge>Retry-After</Badge> header gives the number of seconds to wait before trying again.
+
+| Limit | Scope | Default |
+| --- | --- | --- |
+| Per recipient | Verifications started for the same recipient in your application | 5 in 10 minutes, 15 in 24 hours |
+| Whole application | Verifications your application starts, whoever the recipient is | 60 per minute, 1000 per hour |
+
+The application-wide limit is changed on your application's **Security** tab in the panel. Limits are counted only when a new verification is started; check and retrieve requests are not counted. A request repeated with an `Idempotency-Key` is not counted a second time.
+
+Limits are counted separately on each API address.
+
+## Daily ceilings
+
+To protect your balance against unexpected usage or abuse, you can put daily ceilings on your application. Both are unlimited by default and are set on the **Security** tab.
+
+| Ceiling | Description |
+| --- | --- |
+| Daily code ceiling | The number of codes that can be sent in a day. First sends, resends and channel hand-overs are counted together. |
+| Daily spending ceiling | The balance that can be spent in a day. |
+
+When a ceiling is reached, new verifications and resend requests get `429 daily_limit_reached`. The day turns over at midnight Türkiye time; the <Badge>Retry-After</Badge> header gives the number of seconds left until midnight.
+
+## Balance and charging
+
+The Verify service uses its own prepaid balance, separate from your SMS credits. You can top up the balance in the panel on the **Verify → Overview** page and follow its transactions there.
+
+- A charge is made when a code is sent. Every send is charged separately: the first send, every resend request and every automatic channel hand-over.
+- The charge depends on the channel the code went over and on the recipient's country.
+- Nothing is charged if the code could not be sent.
+- Check, retrieve and cancel requests are free.
+- A verification that is canceled, expires or fails does not refund the codes that were already sent.
+- If the balance does not cover a send, the request gets `402 insufficient_balance` and no code is sent.
+- Requests made with a test key and verifications started for test recipients are free.

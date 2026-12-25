@@ -1,0 +1,118 @@
+---
+slug: /dogrulama/baslat
+sidebar_label: Doğrulama Başlat
+sidebar_position: 1
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import {VERIFY_URL} from '@site/src/verify';
+
+# Doğrulama Başlat
+
+Yeni bir doğrulama açar ve kodu alıcıya gönderir. Kod, uygulamanızın panelde ayarlı kanal sırasına göre SMS, WhatsApp ya da e-posta ile gider.
+
+## İstek yapılacak adres
+
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications`} />
+
+## İstek İçeriği (Body)
+
+Yalnızca <Badge>to</Badge> alanı zorunludur:
+
+```json
+{
+  "to": "+905321234567"
+}
+```
+
+Bütün alanların kullanıldığı bir örnek:
+
+```json
+{
+  "to": "+905321234567",
+  "channels": ["whatsapp", "sms"],
+  "locale": "tr",
+  "purpose": "login",
+  "reference": "siparis-7421",
+  "client": {
+    "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    "platform": "web"
+  }
+}
+```
+
+### Tanımlar
+
+| Alan | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `to` | Evet | Kodun gönderileceği telefon numarası ya da e-posta adresi. Numara `+905321234567`, `905321234567`, `05321234567`, `5321234567` ve `00905321234567` biçimlerinde kabul edilir. Türkiye dışındaki numaralar ülke koduyla gönderilmelidir. |
+| `channels` | Hayır | Bu doğrulamada denenecek kanallar, sırasıyla: `sms`, `whatsapp`, `email`. Gönderilirse uygulamanızın panelde ayarlı kanal sırasının yerine geçer. Ayrıntı için [Kanallar ve Yönlendirme](/dogrulama/kanallar) sayfasına bakın. |
+| `locale` | Hayır | Mesajın dili, `tr` ya da `en-US` gibi. Gönderilmezse numaranın ülke kodundan seçilir; e-posta adresinde uygulamanızın varsayılan dili kullanılır. |
+| `purpose` | Hayır | Doğrulamanın amacı: `login`, `2fa`, `mfa` ya da `signup`. Raporlarınızda kırılım olarak görünür. |
+| `reference` | Hayır | Kendi sisteminizdeki kaydın kimliği (kullanıcı, sipariş vb.), en çok 128 karakter. Yanıtlarda ve webhook'larda size geri döner. |
+| `client` | Hayır | Son kullanıcının cihaz bilgisi, istatistik için. `user_agent` (en çok 512 karakter) ve `platform` (`web`, `ios` ya da `android`) alanlarını alır. Yalnızca tarayıcı, işletim sistemi ve cihaz türü saklanır; ham metin saklanmaz. |
+| `code` | Hayır | Kodu kendiniz belirlemek isterseniz, 4–8 harf ya da rakam. Gönderilmezse kod servis tarafından üretilir. |
+| `app_id` | Hayır | Gönderilirse anahtarın ait olduğu uygulamanın kimliğiyle aynı olmalıdır. |
+
+:::note
+İstekteki `channels`, uygulamanızda açık olan kanallar arasından seçim yapar. Panelde kapalı olan bir kanal istekle açılamaz.
+:::
+
+### Idempotency-Key başlığı {#idempotency-key}
+
+Ağ hatası ya da zaman aşımı yüzünden isteği yinelemeniz gerekirse, kullanıcıya iki kod gitmemesi için istekle birlikte <Badge>Idempotency-Key</Badge> başlığı gönderin. Değer sizin üreteceğiniz, en çok 255 karakterlik benzersiz bir metindir (örneğin bir UUID).
+
+```
+Idempotency-Key: 6f1c2f0e-5d0b-4c57-9c55-0d7f6c1f2a10
+```
+
+- Aynı anahtar ve aynı gövdeyle yinelenen istek yeni doğrulama açmaz; ilk doğrulamayı `200` durum koduyla döner. İkinci kez kod gönderilmez ve ücret kesilmez.
+- Aynı anahtar farklı bir gövdeyle gelirse `400 invalid_request` döner.
+
+## Sunucu yanıtı
+
+Başarılı istek `201` durum koduyla [doğrulama nesnesini](/dogrulama/giris#dogrulama-nesnesi) döner:
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "env": "live",
+  "to": "+905321234567",
+  "channel": "whatsapp",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": "siparis-7421",
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 1,
+  "sends_left": 4,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": null
+}
+```
+
+`channel`, kodu gerçekten taşıyan kanaldır. Sıradaki ilk kanal mesajı kabul etmezse aynı istek içinde bir sonraki kanal denenir, bu yüzden yanıttaki kanal istediğiniz ilk kanaldan farklı olabilir.
+
+Kod gönderilemezse doğrulama açılmaz ve ücret kesilmez.
+
+## Hata Kodları
+
+| HTTP | `code` | Ne zaman |
+| --- | --- | --- |
+| 400 | `invalid_request` | Eksik ya da hatalı alan, JSON olmayan gövde, alıcıya ulaşamayan kanal (örneğin e-posta adresi için `sms`), farklı gövdeyle yinelenen `Idempotency-Key` |
+| 400 | `invalid_number` | `to` geçerli bir telefon numarası ya da e-posta adresi değil |
+| 400 | `invalid_code_format` | Kendi belirlediğiniz `code` 4–8 harf ya da rakam değil |
+| 401 | `unauthorized` | Anahtar yok, hatalı ya da iptal edilmiş |
+| 402 | `insufficient_balance` | Doğrulama bakiyeniz bu gönderimi karşılamıyor |
+| 403 | `channel_disabled` | Alıcıya ulaşabilecek kanal uygulamanızda kapalı |
+| 403 | `country_blocked` | Uygulamanız bu ülkeye kod göndermiyor |
+| 429 | `rate_limited` | Aynı alıcıya ya da uygulamanın tamamında çok fazla doğrulama başlatıldı |
+| 429 | `daily_limit_reached` | Uygulamanızın günlük gönderim ya da harcama tavanına ulaşıldı |
+| 503 | `channel_unavailable` | Kod hiçbir kanaldan gönderilemedi; doğrulama açılmadı |
+
+Hata yanıtının biçimi ve bütün kodlar için [Hata Kodları](/dogrulama/hata-kodlari) sayfasına bakın.

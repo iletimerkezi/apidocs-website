@@ -1,0 +1,59 @@
+---
+slug: /dogrulama/hata-kodlari
+sidebar_label: Error Codes
+sidebar_position: 9
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Error Codes
+
+The Verify API reports the outcome with the HTTP status code. Successful requests return `200` or `201`; on an error the body always has this shape:
+
+```json
+{
+  "error": {
+    "code": "rate_limited",
+    "message": "Too many verifications for this recipient. Try again later."
+  }
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `error.code` | The fixed code of the error. Base your program's decisions on this field. |
+| `error.message` | A description of the error in English. It is meant for developers; the wording may change, so do not show it to end users or match against it. |
+
+## List of codes
+
+| HTTP | `code` | When | What to do |
+| --- | --- | --- | --- |
+| 400 | `invalid_request` | A missing or invalid field, a body that is not JSON or is too large, a channel that cannot reach the recipient, an `Idempotency-Key` repeated with a different body | Fix the request; `message` says which field is wrong |
+| 400 | `invalid_number` | `to` is not a valid phone number or email address | Ask the user for the number or address again |
+| 400 | `invalid_code_format` | The code is not a string of 4–10 letters and digits | Send the code as a string; no attempt is used up |
+| 401 | `unauthorized` | The key is missing, wrong or revoked, or the application is turned off | Check the `Authorization` header and the key |
+| 402 | `insufficient_balance` | Your Verify balance does not cover this send | Top up your balance in the panel |
+| 403 | `forbidden` | The type of the key is not allowed on this endpoint | Use your server key |
+| 403 | `channel_disabled` | The channel that could reach the recipient is switched off for your application | Switch the channel on in the panel or fix the `channels` list |
+| 403 | `country_blocked` | Your application does not send codes to this country | Check the application's country settings |
+| 404 | `session_not_found` | No verification with this id, it was deleted, or it belongs to another application | Check the id and the key you are using |
+| 404 | `not_found` | No such endpoint | Check the address and the HTTP method |
+| 409 | `session_closed` | The verification is no longer pending | Start a new verification |
+| 409 | `max_sends_reached` | The sends of the verification are used up | Start a new verification |
+| 429 | `rate_limited` | Too many verifications for the same recipient or for the whole application; or a resend while another send is in progress | Wait for the number of seconds in the `Retry-After` header |
+| 429 | `daily_limit_reached` | Your application reached its daily ceiling on sends or on spending | Raise the ceiling in the panel or wait for the next day |
+| 500 | `internal_error` | An error on our side | Repeat the request; contact our support team if it persists |
+| 503 | `channel_unavailable` | The code could not be sent over any channel | Try again shortly; nothing is charged |
+| 503 | `session_unavailable` | The infrastructure that holds the verification cannot be reached right now | This verification cannot be recovered; start a new one |
+
+## Retry-After header
+
+`429` responses carry the <Badge>Retry-After</Badge> header. Its value is the time to wait before trying again, in seconds. On `daily_limit_reached` it is the time left until midnight Türkiye time.
+
+## Repeating requests
+
+- On `500` and `503` responses, or when you get no response, you can repeat the request. If one API address does not respond, try [the other address](/dogrulama/giris#api-addresses).
+- When you repeat a start request, use the [Idempotency-Key](/dogrulama/baslat#idempotency-key) header so that the user does not get two codes.
+- Retrieve and cancel requests are safe to repeat.
+- If you got no response to a check request, [retrieve](/dogrulama/sorgula) the verification before repeating it: if the first request arrived, the verification is already `approved` and a repeated check returns `409 session_closed`.
+- Do not repeat `4xx` responses (other than 429) as they are; the result will not change until the request is fixed.

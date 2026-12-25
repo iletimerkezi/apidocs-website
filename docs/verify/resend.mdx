@@ -1,0 +1,87 @@
+---
+slug: /dogrulama/yeniden-gonder
+sidebar_label: Kodu Yeniden Gönder
+sidebar_position: 3
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import {VERIFY_URL} from '@site/src/verify';
+
+# Kodu Yeniden Gönder
+
+Bekleyen bir doğrulamanın **aynı kodunu** yeniden gönderir. Kullanıcı "kodu almadım" dediğinde kullanılır. Doğrulamanın süresi uzamaz ve yeni bir kod üretilmez; kullanıcı daha önce gelen mesajdaki kodu da girebilir.
+
+## İstek yapılacak adres
+
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications/{id}/resend`} />
+
+## İstek İçeriği (Body)
+
+Gövde boş bırakılabilir. Kanalı kendiniz seçmek isterseniz:
+
+```json
+{
+  "channel": "whatsapp"
+}
+```
+
+### Tanımlar
+
+| Alan | Zorunlu | Açıklama |
+| --- | --- | --- |
+| `channel` | Hayır | Kodun gönderileceği kanal: `sms`, `whatsapp` ya da `email`. Yalnızca bu doğrulamanın kanallarından biri olabilir. Gönderilmezse uygulamanızın yönlendirme kuralı uygulanır: kanalın gönderim sayısı dolana kadar aynı kanal, sonra sıradaki kanal kullanılır. Bkz. [Kanallar ve Yönlendirme](/dogrulama/kanallar#kanal-gecisi). |
+
+## Sunucu yanıtı
+
+Başarılı istek `200` durum koduyla [doğrulama nesnesini](/dogrulama/giris#dogrulama-nesnesi) döner. `sends` bir artar, `sends_left` bir azalır, `channel` kodun gittiği kanalı gösterir.
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "env": "live",
+  "to": "+905321234567",
+  "channel": "whatsapp",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 2,
+  "sends_left": 3,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": null
+}
+```
+
+Bilmeniz gerekenler:
+
+- Canlı ortamda her yeniden gönderim, kodun gittiği kanalın fiyatıyla ayrıca ücretlenir.
+- Kod gönderilemezse (`503 channel_unavailable`) gönderim hakkı düşmez ve ücret kesilmez.
+- Gönderim hakkı bittiyse (varsayılan 5, ilk gönderim dahil) `409 max_sends_reached` döner; yeni bir doğrulama başlatın.
+- Test ortamında gönderim yapılmaz, yalnızca `sends` sayacı artar.
+
+:::tip Kendiliğinden yeniden gönderim
+Kod belirli bir süre içinde doğrulanmazsa servis, siz istek göndermeden kodu yeniden gönderebilir ya da sıradaki kanala geçebilir. Bu davranış uygulamanızın ayarına bağlıdır; ayrıntısı [Kanallar ve Yönlendirme](/dogrulama/kanallar#kanal-gecisi) sayfasındadır.
+:::
+
+## Hata Kodları
+
+| HTTP | `code` | Ne zaman |
+| --- | --- | --- |
+| 400 | `invalid_request` | `channel` geçersiz ya da bu doğrulamanın kanallarından biri değil |
+| 401 | `unauthorized` | Anahtar yok, hatalı ya da iptal edilmiş |
+| 402 | `insufficient_balance` | Doğrulama bakiyeniz kodu yeniden göndermeye yetmiyor |
+| 404 | `session_not_found` | Bu kimlikle bir doğrulama yok ya da başka bir uygulamaya ait |
+| 409 | `session_closed` | Doğrulama artık beklemede değil |
+| 409 | `max_sends_reached` | Bu doğrulamanın gönderim hakkı bitti |
+| 429 | `rate_limited` | O anda başka bir gönderim sürüyor; birkaç saniye sonra yeniden deneyin |
+| 429 | `daily_limit_reached` | Uygulamanızın günlük gönderim ya da harcama tavanına ulaşıldı |
+| 503 | `channel_unavailable` | Kod gönderilemedi |
+| 503 | `session_unavailable` | Doğrulamanın bulunduğu altyapıya şu an ulaşılamıyor |
+
+Bütün kodlar için [Hata Kodları](/dogrulama/hata-kodlari) sayfasına bakın.
