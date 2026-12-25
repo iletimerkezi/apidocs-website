@@ -1,0 +1,87 @@
+---
+slug: /dogrulama/kanallar
+sidebar_label: Kanallar ve Yönlendirme
+sidebar_position: 6
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Kanallar ve Yönlendirme
+
+Kod üç kanaldan gönderilebilir. Hangi kanalın hangi sırayla kullanılacağını uygulamanızın paneldeki **Kanallar** ayarı belirler; isterseniz tek bir istek için sırayı API'den değiştirebilirsiniz.
+
+| Kanal | Değer | Alıcı |
+| --- | --- | --- |
+| SMS | `sms` | Telefon numarası |
+| WhatsApp | `whatsapp` | Telefon numarası |
+| E-posta | `email` | E-posta adresi |
+
+Alıcının türü kullanılabilecek kanalları belirler: telefon numarası `sms` ve `whatsapp` ile, e-posta adresi yalnızca `email` ile doğrulanır.
+
+## Uygulama ayarları
+
+Aşağıdaki ayarlar panelde, uygulamanızın **Kanallar** sekmesinden yapılır.
+
+| Ayar | Açıklama | Varsayılan |
+| --- | --- | --- |
+| Açık kanallar ve sırası | Listede olmayan kanal kapalıdır ve hiçbir şekilde kullanılmaz. | Yalnız SMS |
+| Kanal seçimi stratejisi | **Kanal sırasına göre:** listedeki sıra. **En uygun fiyatlı kanal önce:** numaranın ülkesi için en düşük fiyatlı kanal önce denenir. **En yaygın kullanılan kanal önce:** o ülkede en çok kullanılan kanal önce denenir. | Kanal sırasına göre |
+| Ülkeler | SMS ve WhatsApp için ayrı ayrı: her ülke, yalnızca seçilen ülkeler ya da seçilenler dışındaki ülkeler. Ülke, numaranın ülke kodundan bulunur. | Her ülke |
+| Yeniden göndermeden önce bekleme | Doğrulanmayan kodun yeniden gönderilmesinden ya da sıradaki kanala geçilmesinden önce beklenen süre, 10–600 saniye. Kapatılırsa kendiliğinden yeniden gönderim yapılmaz. | 40 saniye |
+| Kanal başına deneme | Sıradaki kanala geçmeden önce aynı kanaldan kaç kez gönderileceği, 1–5. | 1 |
+
+## İstekle kanal seçmek
+
+[Doğrulama Başlat](/dogrulama/baslat) isteğinde <Badge>channels</Badge> gönderirseniz, o doğrulama için uygulamanın kanal sırası yerine sizin listeniz kullanılır:
+
+```json
+{
+  "to": "+905321234567",
+  "channels": ["whatsapp", "sms"]
+}
+```
+
+- Liste, uygulamanızda açık olan kanallar arasından seçim yapar ve sırayı belirler. Kapalı bir kanal istekle açılamaz; listenizdeki kanalların hiçbiri açık değilse `403 channel_disabled` döner.
+- Numaranın ülkesi, kalan kanalların hiçbirinde açık değilse `403 country_blocked` döner.
+- Listenizdeki kanalların hiçbiri alıcıya ulaşamıyorsa (örneğin e-posta adresi için yalnızca `sms`) `400 invalid_request` döner.
+- İstekte `channels` gönderildiğinde uygulamanın kanal seçimi stratejisi (en uygun fiyat, en yaygın kanal) o istekte uygulanmaz; sıra sizin yazdığınız sıradır.
+
+## Kanal geçişi {#kanal-gecisi}
+
+Kanal sırası iki durumda ilerler:
+
+1. **Kanal kodu hemen kabul etmezse** (sağlayıcıya ulaşılamıyor, numara o kanalda yok): aynı istek içinde sıradaki kanal denenir. Yanıttaki `channel`, kodu alan kanaldır.
+2. **Kod bekleme süresi içinde doğrulanmazsa:** önce son gönderimin teslim durumuna bakılır. Mesaj teslim edildiyse başka gönderim yapılmaz ve `delivery` alanı `delivered` olur. Teslim edilmediyse ya da durum bilinmiyorsa aynı kod yeniden gönderilir: kanalın gönderim sayısı dolmadıysa aynı kanaldan, dolduysa sıradaki kanaldan. `sends` bir artar ve [`verification.sent`](/dogrulama/webhook) olayı üretilir.
+
+Kendiliğinden giden her kod, [Kodu Yeniden Gönder](/dogrulama/yeniden-gonder) isteğiyle giden kod gibi sayılır: gittiği kanalın fiyatıyla ücretlenir ve gönderim hakkından düşer. Bakiye ya da gönderim hakkı yetmiyorsa gönderim yapılmaz, doğrulama olduğu kanalda beklemeye devam eder.
+
+Kodu yeniden gönderme isteği de aynı sırayı izler: `channel` verilmezse, kanalın gönderim sayısı dolana kadar aynı kanaldan, sonra sıradaki kanaldan gönderilir. Kullanılacak başka kanal kalmadıysa son kanal kullanılır.
+
+:::note Teslim durumu
+Teslim durumu şu an yalnızca SMS kanalındaki gönderimlerin bir bölümünde bilinir. Diğer gönderimlerde `delivery` alanı `null` kalır ve bekleme süresi dolunca kod yeniden gönderilir.
+:::
+
+### Aynı alıcıya yeni doğrulama başlatmak
+
+Kullanıcı kodu yeniden istediğinde sisteminiz yeniden gönderme isteği yerine aynı alıcıya **yeni bir doğrulama** başlatıyorsa, son 10 dakika içinde o alıcıya gönderilen kodlar sayılmaya devam eder: kanalın gönderim sayısı dolana kadar yeni doğrulama da aynı kanaldan başlar, dolunca sıradaki kanaldan. Böylece SMS'i alamayan kullanıcı, ikinci denemesinde kodu WhatsApp'tan alabilir.
+
+Kod doğrulandığında ya da son gönderimin üzerinden 10 dakika geçtiğinde sayım sıfırlanır. İstekte `channels` gönderirseniz bu sayım uygulanmaz.
+
+## Mesajın dili
+
+Mesajın dili şu sırayla belirlenir:
+
+1. İstekte <Badge>locale</Badge> gönderdiyseniz o dil (`tr`, `en-US` gibi; yalnızca dil kısmı dikkate alınır).
+2. Telefon numarasında, numaranın ülke kodu (+90 Türkçe, +49 Almanca, +33 Fransızca…).
+3. E-posta adresinde, uygulamanızın varsayılan dili.
+
+Hazır mesaj metinleri Türkçe, İngilizce, Almanca, Fransızca, İspanyolca, Rusça ve Arapça dillerinde vardır. Ülke kodundan dili belirlenemeyen numaralara İngilizce mesaj gider. Seçilen dil yanıttaki `locale` alanında döner.
+
+## Mesaj şablonları
+
+Hazır metinler yerine kendi mesajınızı kullanmak için panelde, uygulamanızın **Mesaj şablonları** sekmesinden SMS ve e-posta şablonu ekleyebilirsiniz. Her dil için ayrı şablon ya da bütün dillere giden tek bir mesaj tanımlanabilir.
+
+- Şablonda kullanılabilecek değişkenler: `{code}` (kod, zorunlu), `{app}` (uygulamanızın adı) ve `{minutes}` (kodun geçerlilik süresi, dakika).
+- SMS şablonu en çok 300 karakter olabilir. E-posta şablonunda konu zorunludur.
+- Şablonlar onaydan sonra kullanılır. Onay bekleyen ya da o dilde şablonu olmayan gönderimlerde, uygulamanızın varsayılan dilindeki onaylı şablon, o da yoksa hazır metin kullanılır.
+- WhatsApp mesajları, WhatsApp tarafından onaylanmış sabit doğrulama şablonuyla gider; kendi şablonunuz bu kanalı etkilemez.

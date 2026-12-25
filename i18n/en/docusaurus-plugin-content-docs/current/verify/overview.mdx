@@ -1,0 +1,294 @@
+---
+slug: /dogrulama/giris
+title: Verify (OTP) API | Code Verification over SMS, WhatsApp and Email
+description: Send one-time codes to your users over SMS, WhatsApp or email with the iletiMerkezi Verify (OTP) API and check the code with a single request.
+sidebar_label: Introduction
+sidebar_position: 0
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Badge from '@site/src/components/Badge';
+import {VERIFY_URL, VERIFY_URL_2} from '@site/src/verify';
+
+# Verify (OTP) API
+
+The Verify API sends a one-time code (OTP) to your users over SMS, WhatsApp or email and checks the code the user types on your behalf. Generating and storing the code, tracking its lifetime and the remaining attempts, and sending it again over another channel when needed are all handled by the service. You only make two requests: start a verification, then check the code the user entered.
+
+You can use it for sign-up verification, one-time login codes, two-factor authentication (2FA) and multi-factor authentication (MFA).
+
+:::info Difference from the SMS API
+The Verify API is a separate service from the SMS API. Its address, authentication method (a <Badge>Bearer</Badge> key), response format and balance are different. The <Badge>key</Badge> and <Badge>hash</Badge> values of the SMS API are not used here.
+:::
+
+## Before you start
+
+1. Open the **Verify** menu in the iletiMerkezi panel and create an application on the **Applications** page. Channels, messages and limits are configured per application; for example, you can create separate applications for your mobile app and your website.
+2. Create a **test key** on the application's **API keys** tab. The key is shown only once, when it is created; store it somewhere safe.
+3. Finish your integration with the test key, then create a **live key** and top up your Verify balance on the **Overview** page.
+
+## API addresses
+
+The service runs on two independent infrastructures and has two addresses. Every endpoint is the same on both addresses and works with the same key.
+
+<ul>
+  <li><code>{VERIFY_URL}</code></li>
+  <li><code>{VERIFY_URL_2}</code></li>
+</ul>
+
+You can send your requests to either address. A verification started on one address can be checked on the other; the request is passed on to the side that holds the verification. If one address does not respond, it is safe to send the same request to the other one. When you repeat a start request, use the [Idempotency-Key](/dogrulama/baslat#idempotency-key) header so that a second code is not sent.
+
+All requests and responses are JSON, encoded in UTF-8. Send the <Badge>Content-Type: application/json</Badge> header on requests that have a body.
+
+## Authentication
+
+Every request carries your application's API key in the <Badge>Authorization</Badge> header:
+
+```
+Authorization: Bearer ilm_live_xxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+A key belongs to one application and one environment:
+
+| Key | Environment | Behaviour |
+| --- | --- | --- |
+| `ilm_test_…` | Test | No message is sent. The code is always all zeros (`000000` for a 6-digit code). Nothing is charged and no limits apply. |
+| `ilm_live_…` | Live | The code is really sent. Every code that is sent is deducted from your Verify balance. |
+
+:::caution Keep the key on your server
+The API key must only be used on the server side. Do not put it into a mobile app or a web page. If you think a key has leaked, revoke it in the panel and create a new one.
+:::
+
+A key of one application cannot see the verifications of another application; such a request gets `404 session_not_found`.
+
+## Quick start
+
+In the examples below, `VERIFY_URL` is one of the addresses above and `VERIFY_KEY` is your API key.
+
+### 1. Send the code
+
+<Tabs groupId="verify-lang">
+<TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "$VERIFY_URL/v1/verifications" \
+  -H "Authorization: Bearer $VERIFY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"to": "+905321234567", "purpose": "login"}'
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+$ch = curl_init(getenv('VERIFY_URL') . '/v1/verifications');
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode(['to' => '+905321234567', 'purpose' => 'login']),
+]);
+$verification = json_decode(curl_exec($ch), true);
+
+// Keep it for the check request
+$verificationId = $verification['id'];
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+```js
+const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ to: '+905321234567', purpose: 'login' }),
+});
+const verification = await res.json();
+
+// Keep it for the check request
+const verificationId = verification.id;
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import os
+import requests
+
+res = requests.post(
+    os.environ["VERIFY_URL"] + "/v1/verifications",
+    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
+    json={"to": "+905321234567", "purpose": "login"},
+)
+verification = res.json()
+
+# Keep it for the check request
+verification_id = verification["id"]
+```
+
+</TabItem>
+</Tabs>
+
+The response returns the [verification object](#dogrulama-nesnesi) with status `201`. Store the `id` field.
+
+### 2. Check the code the user typed
+
+<Tabs groupId="verify-lang">
+<TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "$VERIFY_URL/v1/verifications/ver_c10neexx8mnt6dpcnw4m7s7mshf/check" \
+  -H "Authorization: Bearer $VERIFY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "482913"}'
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+$ch = curl_init(getenv('VERIFY_URL') . "/v1/verifications/$verificationId/check");
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode(['code' => $_POST['code']]),
+]);
+$result = json_decode(curl_exec($ch), true);
+
+if (($result['status'] ?? null) === 'approved') {
+    // The user is verified
+}
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+```js
+const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications/${verificationId}/check`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ code: userInput }),
+});
+const result = await res.json();
+
+if (result.status === 'approved') {
+  // The user is verified
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+res = requests.post(
+    os.environ["VERIFY_URL"] + f"/v1/verifications/{verification_id}/check",
+    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
+    json={"code": user_input},
+)
+result = res.json()
+
+if result.get("status") == "approved":
+    pass  # The user is verified
+```
+
+</TabItem>
+</Tabs>
+
+The user is verified when the `status` field is `approved`. When you try it with a test key, send `000000` as the code.
+
+## Verification object {#dogrulama-nesnesi}
+
+Every endpoint returns the same object on success:
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "env": "live",
+  "to": "+905321234567",
+  "channel": "sms",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 1,
+  "sends_left": 4,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": null
+}
+```
+
+| Field | Description |
+| --- | --- |
+| `id` | The id of the verification. Used in every later request. |
+| `status` | The state of the verification, see the table below. |
+| `env` | The environment of the key: `live` or `test`. |
+| `to` | The recipient. A phone number is returned in international format (`+905321234567`), an email address in lower case. It is masked once the verification closes (`+90532*****67`, `a***@example.com`). |
+| `channel` | The channel that last carried the code: `sms`, `whatsapp` or `email`. |
+| `locale` | The language the message was written in, as a two-letter code (`tr`, `en`…). |
+| `purpose` | The purpose you sent with the request, or `null`. |
+| `reference` | Your own record id that you sent with the request, or `null`. |
+| `attempts` | Number of wrong codes entered. |
+| `attempts_left` | Attempts that remain. |
+| `sends` | Number of codes sent for this verification (including the first one). |
+| `sends_left` | Sends that remain. |
+| `delivery` | The delivery result reported for the last send: `delivered`, `failed`, or `null` when it is not known yet. |
+| `test_recipient` | `true` when the recipient is a [test recipient](/dogrulama/limitler#test-alicilari) of your application. |
+| `created_at` | When the verification was started (ISO 8601, UTC). |
+| `expires_at` | When the code stops being valid. |
+| `closed_at` | When the verification closed; `null` while it is open. |
+
+### Statuses
+
+| `status` | Meaning |
+| --- | --- |
+| `pending` | The code was sent and the user is expected to enter it. |
+| `approved` | The correct code was entered. |
+| `failed` | The attempts ran out. |
+| `expired` | Time ran out before a correct code was entered. |
+| `canceled` | You canceled the verification. |
+
+Every status other than `pending` is final; a closed verification never reopens. A closed verification can be [retrieved](/dogrulama/sorgula) for 24 hours and is deleted afterwards.
+
+## Default rules
+
+The values below can be changed per application in the panel.
+
+| Rule | Default | Allowed range |
+| --- | --- | --- |
+| Code length | 6 characters | 4–8 |
+| Code type | Digits only | Digits, letters, or letters and digits |
+| Code lifetime | 5 minutes | 1–15 minutes |
+| Attempts | 5 | 1–10 |
+| Sends (including the first one) | 5 | 1–10 |
+
+## Endpoints
+
+| Endpoint | Description |
+| --- | --- |
+| [`POST /v1/verifications`](/dogrulama/baslat) | Starts a verification and sends the code |
+| [`POST /v1/verifications/{id}/check`](/dogrulama/kontrol) | Checks the code the user entered |
+| [`POST /v1/verifications/{id}/resend`](/dogrulama/yeniden-gonder) | Sends the same code again |
+| [`POST /v1/verifications/{id}/cancel`](/dogrulama/iptal) | Cancels a pending verification |
+| [`GET /v1/verifications/{id}`](/dogrulama/sorgula) | Returns the current state of a verification |
+| `GET /health` | Tells whether the service is up; needs no key: `{"ok": true, …}` |

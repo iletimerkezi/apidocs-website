@@ -1,0 +1,87 @@
+---
+slug: /dogrulama/yeniden-gonder
+sidebar_label: Resend the Code
+sidebar_position: 3
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import {VERIFY_URL} from '@site/src/verify';
+
+# Resend the Code
+
+Sends **the same code** of a pending verification again. Use it when the user says they did not get the code. The verification's lifetime is not extended and no new code is generated; the user can also enter the code from the earlier message.
+
+## Request URL
+
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications/{id}/resend`} />
+
+## Request Body
+
+The body can be left empty. To choose the channel yourself:
+
+```json
+{
+  "channel": "whatsapp"
+}
+```
+
+### Definitions
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `channel` | No | The channel to send the code over: `sms`, `whatsapp` or `email`. It must be one of the channels of this verification. When left out, your application's routing rule applies: the same channel until its sends are used up, then the next channel. See [Channels and Routing](/dogrulama/kanallar#kanal-gecisi). |
+
+## Server Response
+
+A successful request returns the [verification object](/dogrulama/giris#dogrulama-nesnesi) with status `200`. `sends` goes up by one, `sends_left` goes down by one, and `channel` shows the channel the code went over.
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "env": "live",
+  "to": "+905321234567",
+  "channel": "whatsapp",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 2,
+  "sends_left": 3,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": null
+}
+```
+
+Good to know:
+
+- In the live environment every resend is charged separately, at the price of the channel the code went over.
+- If the code cannot be sent (`503 channel_unavailable`), no send is used up and nothing is charged.
+- When the sends are used up (5 by default, including the first one), `409 max_sends_reached` is returned; start a new verification.
+- In the test environment nothing is sent; only the `sends` counter goes up.
+
+:::tip Automatic resend
+If the code is not verified within a certain time, the service can send it again or move to the next channel without a request from you. This depends on your application's settings; see [Channels and Routing](/dogrulama/kanallar#kanal-gecisi).
+:::
+
+## Error Codes
+
+| HTTP | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_request` | `channel` is invalid or is not one of the channels of this verification |
+| 401 | `unauthorized` | The key is missing, wrong or revoked |
+| 402 | `insufficient_balance` | Your Verify balance is not enough to send the code again |
+| 404 | `session_not_found` | No verification with this id, or it belongs to another application |
+| 409 | `session_closed` | The verification is no longer pending |
+| 409 | `max_sends_reached` | The sends of this verification are used up |
+| 429 | `rate_limited` | Another send is in progress right now; try again in a few seconds |
+| 429 | `daily_limit_reached` | Your application reached its daily ceiling on sends or on spending |
+| 503 | `channel_unavailable` | The code could not be sent |
+| 503 | `session_unavailable` | The infrastructure that holds the verification cannot be reached right now |
+
+See [Error Codes](/dogrulama/hata-kodlari) for the full list.

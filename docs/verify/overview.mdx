@@ -1,0 +1,294 @@
+---
+slug: /dogrulama/giris
+title: Doğrulama (OTP) API | SMS, WhatsApp ve E-posta ile Kod Doğrulama
+description: iletiMerkezi Doğrulama (OTP) API ile kullanıcılarınıza SMS, WhatsApp ya da e-posta üzerinden tek kullanımlık kod gönderin ve kodu tek istekle doğrulayın.
+sidebar_label: Giriş
+sidebar_position: 0
+---
+
+import Tabs from '@theme/Tabs';
+import TabItem from '@theme/TabItem';
+import Badge from '@site/src/components/Badge';
+import {VERIFY_URL, VERIFY_URL_2} from '@site/src/verify';
+
+# Doğrulama (OTP) API
+
+Doğrulama API'si, kullanıcılarınıza SMS, WhatsApp ya da e-posta üzerinden tek kullanımlık kod (OTP) gönderir ve kullanıcının yazdığı kodu sizin yerinize kontrol eder. Kodu üretmek, saklamak, süresini ve deneme hakkını takip etmek, gerektiğinde başka bir kanaldan yeniden göndermek servisin işidir. Sizin yapmanız gereken iki istektir: doğrulamayı başlatmak ve kullanıcının girdiği kodu kontrol etmek.
+
+Üyelik doğrulama, girişte tek kullanımlık kod, iki adımlı doğrulama (2FA) ve çok adımlı doğrulama (MFA) akışlarında kullanabilirsiniz.
+
+:::info SMS API'den farkı
+Doğrulama API'si SMS API'den ayrı bir servistir. Adresi, kimlik doğrulama yöntemi (<Badge>Bearer</Badge> anahtarı), yanıt biçimi ve bakiyesi farklıdır. SMS API'nin <Badge>key</Badge> ve <Badge>hash</Badge> değerleri burada kullanılmaz.
+:::
+
+## Başlamadan önce
+
+1. iletiMerkezi panelinde **Doğrula/OTP** menüsünü açın ve **Uygulamalar** sayfasında bir uygulama oluşturun. Her uygulamanın kanalları, mesajları ve limitleri ayrı ayarlanır; örneğin mobil uygulamanız ve web siteniz için ayrı uygulama açabilirsiniz.
+2. Uygulamanın **API anahtarları** sekmesinden bir **test anahtarı** oluşturun. Anahtar yalnızca oluşturulduğu anda gösterilir, güvenli bir yerde saklayın.
+3. Entegrasyonu test anahtarıyla tamamlayın, sonra bir **canlı anahtar** oluşturup **Genel Bakış** sayfasından Doğrulama bakiyesi yükleyin.
+
+## API adresleri
+
+Servis birbirinden bağımsız iki altyapıda çalışır ve iki adresi vardır. Bütün uçlar iki adreste de aynıdır ve aynı anahtarla çalışır.
+
+<ul>
+  <li><code>{VERIFY_URL}</code></li>
+  <li><code>{VERIFY_URL_2}</code></li>
+</ul>
+
+İsteklerinizi adreslerden herhangi birine gönderebilirsiniz. Bir adreste başlattığınız doğrulamayı öbür adresten kontrol edebilirsiniz; istek kendiliğinden doğrulamanın bulunduğu tarafa iletilir. Bir adres yanıt vermezse aynı isteği öbür adrese göndermeniz güvenlidir. Başlatma isteğini yinelerken ikinci kez kod gitmemesi için [Idempotency-Key](/dogrulama/baslat#idempotency-key) başlığını kullanın.
+
+Bütün istek ve yanıtlar JSON biçimindedir ve UTF-8 kodludur. Gövdesi olan isteklerde <Badge>Content-Type: application/json</Badge> başlığını gönderin.
+
+## Kimlik doğrulama
+
+Her istek, uygulamanızın API anahtarını <Badge>Authorization</Badge> başlığında taşır:
+
+```
+Authorization: Bearer ilm_live_xxxxxxxxxxxxxxxxxxxxxxxx
+```
+
+Anahtar bir uygulamaya ve bir ortama bağlıdır:
+
+| Anahtar | Ortam | Davranış |
+| --- | --- | --- |
+| `ilm_test_…` | Test | Hiçbir mesaj gönderilmez. Kod her zaman sıfırlardan oluşur (6 haneli kod için `000000`). Ücret kesilmez, limitler uygulanmaz. |
+| `ilm_live_…` | Canlı | Kod gerçekten gönderilir. Gönderilen her kod Doğrulama bakiyenizden düşer. |
+
+:::caution Anahtarı sunucunuzda tutun
+API anahtarı yalnızca sunucu tarafında kullanılmalıdır. Anahtarı mobil uygulamanın ya da web sayfasının içine koymayın. Anahtarın başkasının eline geçtiğini düşünüyorsanız panelden iptal edip yenisini oluşturun.
+:::
+
+Bir uygulamanın anahtarı başka bir uygulamanın doğrulamalarını göremez; böyle bir istek `404 session_not_found` yanıtı alır.
+
+## Hızlı başlangıç
+
+Aşağıdaki örneklerde `VERIFY_URL` yukarıdaki adreslerden biri, `VERIFY_KEY` ise API anahtarınızdır.
+
+### 1. Kodu gönderin
+
+<Tabs groupId="verify-lang">
+<TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "$VERIFY_URL/v1/verifications" \
+  -H "Authorization: Bearer $VERIFY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"to": "+905321234567", "purpose": "login"}'
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+$ch = curl_init(getenv('VERIFY_URL') . '/v1/verifications');
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode(['to' => '+905321234567', 'purpose' => 'login']),
+]);
+$verification = json_decode(curl_exec($ch), true);
+
+// Kodu kontrol ederken kullanmak için saklayın
+$verificationId = $verification['id'];
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+```js
+const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ to: '+905321234567', purpose: 'login' }),
+});
+const verification = await res.json();
+
+// Kodu kontrol ederken kullanmak için saklayın
+const verificationId = verification.id;
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+import os
+import requests
+
+res = requests.post(
+    os.environ["VERIFY_URL"] + "/v1/verifications",
+    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
+    json={"to": "+905321234567", "purpose": "login"},
+)
+verification = res.json()
+
+# Kodu kontrol ederken kullanmak için saklayın
+verification_id = verification["id"]
+```
+
+</TabItem>
+</Tabs>
+
+Yanıt `201` durum koduyla [doğrulama nesnesini](#dogrulama-nesnesi) döner. `id` alanını saklayın.
+
+### 2. Kullanıcının yazdığı kodu kontrol edin
+
+<Tabs groupId="verify-lang">
+<TabItem value="curl" label="cURL">
+
+```bash
+curl -X POST "$VERIFY_URL/v1/verifications/ver_c10neexx8mnt6dpcnw4m7s7mshf/check" \
+  -H "Authorization: Bearer $VERIFY_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"code": "482913"}'
+```
+
+</TabItem>
+<TabItem value="php" label="PHP">
+
+```php
+<?php
+$ch = curl_init(getenv('VERIFY_URL') . "/v1/verifications/$verificationId/check");
+curl_setopt_array($ch, [
+    CURLOPT_POST => true,
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => json_encode(['code' => $_POST['code']]),
+]);
+$result = json_decode(curl_exec($ch), true);
+
+if (($result['status'] ?? null) === 'approved') {
+    // Kullanıcı doğrulandı
+}
+```
+
+</TabItem>
+<TabItem value="node" label="Node.js">
+
+```js
+const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications/${verificationId}/check`, {
+  method: 'POST',
+  headers: {
+    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ code: userInput }),
+});
+const result = await res.json();
+
+if (result.status === 'approved') {
+  // Kullanıcı doğrulandı
+}
+```
+
+</TabItem>
+<TabItem value="python" label="Python">
+
+```python
+res = requests.post(
+    os.environ["VERIFY_URL"] + f"/v1/verifications/{verification_id}/check",
+    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
+    json={"code": user_input},
+)
+result = res.json()
+
+if result.get("status") == "approved":
+    pass  # Kullanıcı doğrulandı
+```
+
+</TabItem>
+</Tabs>
+
+`status` alanı `approved` ise kullanıcı doğrulanmıştır. Test anahtarıyla denerken kod olarak `000000` gönderin.
+
+## Doğrulama nesnesi {#dogrulama-nesnesi}
+
+Bütün uçlar başarılı yanıtta aynı nesneyi döner:
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "env": "live",
+  "to": "+905321234567",
+  "channel": "sms",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 1,
+  "sends_left": 4,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": null
+}
+```
+
+| Alan | Açıklama |
+| --- | --- |
+| `id` | Doğrulamanın kimliği. Sonraki bütün isteklerde kullanılır. |
+| `status` | Doğrulamanın durumu, aşağıdaki tabloya bakın. |
+| `env` | Anahtarın ortamı: `live` ya da `test`. |
+| `to` | Alıcı. Telefon numarası uluslararası biçimde (`+905321234567`), e-posta adresi küçük harfle döner. Doğrulama kapandığında maskelenir (`+90532*****67`, `a***@example.com`). |
+| `channel` | Kodu en son taşıyan kanal: `sms`, `whatsapp` ya da `email`. |
+| `locale` | Mesajın yazıldığı dil, iki harfli kod (`tr`, `en`…). |
+| `purpose` | İstekte gönderdiğiniz amaç ya da `null`. |
+| `reference` | İstekte gönderdiğiniz kendi kayıt kimliğiniz ya da `null`. |
+| `attempts` | Yanlış girilen kod sayısı. |
+| `attempts_left` | Kalan deneme hakkı. |
+| `sends` | Bu doğrulama için gönderilen kod sayısı (ilk gönderim dahil). |
+| `sends_left` | Kalan gönderim hakkı. |
+| `delivery` | Son gönderim için bildirilen teslim sonucu: `delivered`, `failed` ya da henüz bilinmiyorsa `null`. |
+| `test_recipient` | Alıcı, uygulamanızda tanımlı bir [test alıcısı](/dogrulama/limitler#test-alicilari) ise `true`. |
+| `created_at` | Başlatılma zamanı (ISO 8601, UTC). |
+| `expires_at` | Kodun geçerliliğinin biteceği zaman. |
+| `closed_at` | Doğrulamanın kapandığı zaman; sürüyorsa `null`. |
+
+### Durumlar
+
+| `status` | Anlamı |
+| --- | --- |
+| `pending` | Kod gönderildi, kullanıcının kodu girmesi bekleniyor. |
+| `approved` | Kod doğru girildi. |
+| `failed` | Deneme hakkı bitti. |
+| `expired` | Süre doldu, doğru kod girilmedi. |
+| `canceled` | Doğrulamayı siz iptal ettiniz. |
+
+`pending` dışındaki durumlar kesindir; kapanan bir doğrulama yeniden açılmaz. Kapanan doğrulama 24 saat boyunca [sorgulanabilir](/dogrulama/sorgula), sonra silinir.
+
+## Varsayılan kurallar
+
+Aşağıdaki değerler her uygulama için panelden değiştirilebilir.
+
+| Kural | Varsayılan | Ayarlanabilir aralık |
+| --- | --- | --- |
+| Kod uzunluğu | 6 karakter | 4–8 |
+| Kod türü | Yalnız rakam | Rakam, harf ya da harf ve rakam |
+| Kodun geçerlilik süresi | 5 dakika | 1–15 dakika |
+| Deneme hakkı | 5 | 1–10 |
+| Gönderim hakkı (ilk gönderim dahil) | 5 | 1–10 |
+
+## Uçlar
+
+| Uç | Açıklama |
+| --- | --- |
+| [`POST /v1/verifications`](/dogrulama/baslat) | Doğrulama başlatır ve kodu gönderir |
+| [`POST /v1/verifications/{id}/check`](/dogrulama/kontrol) | Kullanıcının girdiği kodu kontrol eder |
+| [`POST /v1/verifications/{id}/resend`](/dogrulama/yeniden-gonder) | Aynı kodu yeniden gönderir |
+| [`POST /v1/verifications/{id}/cancel`](/dogrulama/iptal) | Bekleyen doğrulamayı iptal eder |
+| [`GET /v1/verifications/{id}`](/dogrulama/sorgula) | Doğrulamanın güncel durumunu döner |
+| `GET /health` | Servisin ayakta olduğunu döner, anahtar gerektirmez: `{"ok": true, …}` |

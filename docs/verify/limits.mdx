@@ -1,0 +1,67 @@
+---
+slug: /dogrulama/limitler
+sidebar_label: Limitler, Test ve Bakiye
+sidebar_position: 7
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Limitler, Test ve Bakiye
+
+## Test ortamı
+
+Test anahtarıyla (`ilm_test_…`) yapılan isteklerde:
+
+- Hiçbir mesaj gönderilmez.
+- Kod her zaman sıfırlardan oluşur: 6 haneli kod için `000000`, 4 haneli kod için `0000`. İstekte kendi `code` değerinizi gönderdiyseniz o geçerlidir.
+- Ücret kesilmez, hız limitleri ve günlük tavanlar uygulanmaz.
+- Diğer bütün davranışlar (deneme hakkı, süre, durumlar, webhook'lar) canlı ortamla aynıdır. Yanıttaki `env` alanı `test` döner.
+
+Entegrasyonunuzu ve otomatik testlerinizi test anahtarıyla çalıştırabilirsiniz.
+
+## Test alıcıları {#test-alicilari}
+
+Canlı anahtarla uçtan uca deneme yapmanız gerektiğinde (örneğin uygulama mağazası incelemelerinde inceleme ekibine vereceğiniz hesap için) uygulamanıza **test alıcısı** tanımlayabilirsiniz. Panelde uygulamanızın **Test Kullanıcısı** sekmesinden en çok 10 alıcı (telefon numarası ya da e-posta adresi) ve her biri için sabit bir kod (4–8 karakter) girilir.
+
+Canlı anahtarla bu alıcılara doğrulama başlatıldığında:
+
+- Hiçbir mesaj gönderilmez ve ücret kesilmez.
+- Kod her zaman tanımladığınız koddur.
+- Hız limitleri uygulanmaz.
+- Yanıtta ve webhook'larda `test_recipient` alanı `true` döner.
+
+## Hız limitleri
+
+Canlı ortamda iki ayrı limit çalışır. Limit aşıldığında istek `429 rate_limited` yanıtı alır ve <Badge>Retry-After</Badge> başlığı yeniden denemeden önce beklenecek süreyi saniye cinsinden verir.
+
+| Limit | Kapsam | Varsayılan |
+| --- | --- | --- |
+| Alıcı başına | Uygulamanızda aynı alıcıya başlatılan doğrulamalar | 10 dakikada 5, 24 saatte 15 |
+| Uygulama geneli | Alıcı kim olursa olsun uygulamanızın başlattığı doğrulamalar | Dakikada 60, saatte 1000 |
+
+Uygulama geneli limit panelde uygulamanızın **Güvenlik** sekmesinden değiştirilir. Limitler yalnızca yeni doğrulama başlatırken sayılır; kod kontrolü ve sorgulama istekleri sayılmaz. `Idempotency-Key` ile yinelenen istek limitten ikinci kez düşmez.
+
+Limitler her API adresinde ayrı sayılır.
+
+## Günlük tavanlar
+
+Beklenmeyen bir kullanım ya da kötüye kullanım durumunda bakiyenizi korumak için uygulamanıza günlük tavan koyabilirsiniz. İkisi de varsayılan olarak sınırsızdır ve **Güvenlik** sekmesinden ayarlanır.
+
+| Tavan | Açıklama |
+| --- | --- |
+| Günlük kod tavanı | Bir günde gönderilebilecek kod sayısı. İlk gönderim, yeniden gönderim ve kanal geçişi birlikte sayılır. |
+| Günlük harcama tavanı | Bir günde harcanabilecek bakiye. |
+
+Tavana ulaşıldığında yeni doğrulama ve yeniden gönderme istekleri `429 daily_limit_reached` yanıtı alır. Gün, Türkiye saatiyle gece yarısı yenilenir; <Badge>Retry-After</Badge> başlığı gece yarısına kalan süreyi saniye cinsinden verir.
+
+## Bakiye ve ücretlendirme
+
+Doğrulama servisi, SMS kredinizden ayrı, ön ödemeli kendi bakiyesini kullanır. Bakiyeyi panelde **Doğrula/OTP → Genel Bakış** sayfasından yükleyebilir ve hareketlerini aynı yerden izleyebilirsiniz.
+
+- Ücret, kod gönderildiğinde kesilir. Her gönderim ayrı ücretlenir: ilk gönderim, her yeniden gönderme isteği ve her kendiliğinden kanal geçişi.
+- Ücret, kodun gittiği kanala ve alıcının ülkesine göre değişir.
+- Kod gönderilemezse ücret kesilmez.
+- Kod kontrolü, sorgulama ve iptal istekleri ücretsizdir.
+- Doğrulamanın iptal edilmesi, süresinin dolması ya da başarısız olması gönderilmiş kodların ücretini iade etmez.
+- Bakiye bir gönderimi karşılamıyorsa istek `402 insufficient_balance` yanıtı alır ve kod gönderilmez.
+- Test anahtarıyla yapılan istekler ve test alıcılarına başlatılan doğrulamalar ücretsizdir.

@@ -1,0 +1,92 @@
+---
+slug: /dogrulama/kontrol
+sidebar_label: Check the Code
+sidebar_position: 2
+---
+
+import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
+import {VERIFY_URL} from '@site/src/verify';
+
+# Check the Code
+
+Checks the code the user typed. If the code is correct, the verification moves to <Badge>approved</Badge> and closes.
+
+## Request URL
+
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications/{id}/check`} />
+
+`{id}` in the address is the `id` value from the [Start a Verification](/dogrulama/baslat) response.
+
+## Request Body
+
+```json
+{
+  "code": "482913"
+}
+```
+
+### Definitions
+
+| Field | Required | Description |
+| --- | --- | --- |
+| `code` | Yes | The code the user typed, as a string. It must be 4–10 letters or digits. |
+
+:::caution Send the code as a string
+Send the code as a quoted string (`"048291"`), not as a number. A code sent as a number loses its leading zeros and the request gets `400 invalid_code_format`.
+:::
+
+If your application's code type includes letters, codes are case sensitive: `a` and `A` are different codes. Send what the user typed without changing it. Characters that are easily confused (`l`, `I`, `O`, `o`; in mixed codes also `0` and `1`) are never used in generated codes.
+
+## Server Response
+
+The request returns the [verification object](/dogrulama/giris#dogrulama-nesnesi) with status `200` even when the code is wrong. Read the result from the <Badge>status</Badge> field.
+
+When the code is correct:
+
+```json
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "approved",
+  "env": "live",
+  "to": "+90532*****67",
+  "channel": "sms",
+  "locale": "tr",
+  "purpose": "login",
+  "reference": null,
+  "attempts": 0,
+  "attempts_left": 5,
+  "sends": 1,
+  "sends_left": 4,
+  "delivery": null,
+  "test_recipient": false,
+  "created_at": "2026-12-21T23:16:17.352Z",
+  "expires_at": "2026-12-21T23:21:17.352Z",
+  "closed_at": "2026-12-21T23:16:58.104Z"
+}
+```
+
+| Case | Response |
+| --- | --- |
+| Correct code | `200`, `status: "approved"`. The verification closes. |
+| Wrong code, attempts remain | `200`, `status: "pending"`. `attempts` goes up by one, `attempts_left` goes down by one. The user can try again. |
+| Wrong code, last attempt | `200`, `status: "failed"`. The verification closes; you have to start a new one. |
+| Expired or closed verification | `409 session_closed` |
+| Malformed code | `400 invalid_code_format`. It does not use up an attempt. |
+
+:::tip
+Treat the user as verified only when the `status` field is `approved`. Status `200` alone does not mean the code was correct.
+:::
+
+## Error Codes
+
+| HTTP | `code` | When |
+| --- | --- | --- |
+| 400 | `invalid_code_format` | `code` is missing, is not a string, or is not 4–10 letters and digits |
+| 400 | `invalid_request` | The body is not JSON |
+| 401 | `unauthorized` | The key is missing, wrong or revoked |
+| 404 | `session_not_found` | No verification with this id, it was deleted, or it belongs to another application |
+| 409 | `session_closed` | The verification is no longer pending (approved, failed, expired or canceled) |
+| 503 | `session_unavailable` | The infrastructure that holds the verification cannot be reached right now; start a new verification |
+
+See [Error Codes](/dogrulama/hata-kodlari) for the full list.
