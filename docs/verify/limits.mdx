@@ -43,6 +43,39 @@ Uygulama geneli limit panelde uygulamanızın **Güvenlik** sekmesinden değişt
 
 Limitler her API adresinde ayrı sayılır.
 
+## Son kullanıcının IP adresi {#ip-adresi}
+
+İstekler sizin sunucunuzdan geldiği için servis son kullanıcının IP adresini göremez. Adresi [Doğrulama Başlat](/dogrulama/baslat) isteğinde <Badge>client.ip</Badge> alanıyla gönderirseniz, uygulamanıza IP bazlı limit koyabilirsiniz. Tek bir adresten çok sayıda numaraya kod istenmesi gibi kötüye kullanımları bu limitler durdurur.
+
+```json
+{
+  "to": "+90505xxxxxxx",
+  "client": {
+    "ip": "203.0.113.24"
+  }
+}
+```
+
+İki limit vardır; ikisi de varsayılan olarak kapalıdır ve panelde uygulamanızın **Güvenlik** sekmesinden açılır.
+
+| Limit | Açıklama |
+| --- | --- |
+| IP başına saatte doğrulama | Bir IP adresinin bir saatte başlatabileceği doğrulama sayısı. |
+| IP başına saatte farklı alıcı | Bir IP adresinin bir saatte kod isteyebileceği farklı alıcı sayısı. |
+
+Limit aşıldığında istek `429 ip_limit_reached` yanıtı alır; <Badge>Retry-After</Badge> başlığı kaç saniye sonra yeniden denenebileceğini verir.
+
+:::caution Kendi sunucunuzun adresini göndermeyin
+`client.ip` son kullanıcının adresi olmalıdır. Vekil sunucu ya da yük dengeleyici arkasındaysanız, güvendiğiniz vekilin yazdığı başlıktan (`X-Forwarded-For` gibi) son kullanıcının gerçek adresini alıp gönderin. Yanlışlıkla sunucunuzun adresini gönderirseniz bütün kullanıcılarınız aynı limite takılır.
+:::
+
+- Alan isteğe bağlıdır. `client.ip` gönderilmeyen isteklerde IP limitleri uygulanmaz. Geçersiz bir adres `400 invalid_request` yanıtı alır.
+- Genel olmayan adresler (`10.x`, `192.168.x`, `127.0.0.1`, `::1` gibi) kaydedilir ama limitlerde sayılmaz.
+- IPv6 adreslerinde limit, adresin /64 ağına göre sayılır.
+- Mobil operatörler ve ofisler çok sayıda kullanıcıyı tek adresten çıkarır; limitleri buna göre geniş tutun.
+- Test anahtarıyla yapılan istekler ve test alıcıları IP limitine girmez.
+- Gönderdiğiniz adres doğrulamanın kaydına yazılır; panel raporlarında görünür ve adrese göre arama yapılabilir.
+
 ## Günlük tavanlar
 
 Beklenmeyen bir kullanım ya da kötüye kullanım durumunda bakiyenizi korumak için uygulamanıza günlük tavan koyabilirsiniz. İkisi de varsayılan olarak sınırsızdır ve **Güvenlik** sekmesinden ayarlanır.

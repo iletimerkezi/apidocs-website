@@ -42,6 +42,7 @@ Doğrulama API'si sonucu HTTP durum koduyla bildirir. Başarılı istekler `200`
 | 409 | `max_sends_reached` | Doğrulamanın gönderim hakkı bitti | Yeni bir doğrulama başlatın |
 | 429 | `rate_limited` | Aynı alıcıya ya da uygulamanın tamamında çok fazla doğrulama; ya da süren bir gönderim varken yeniden gönderme | `Retry-After` başlığındaki saniye kadar bekleyin |
 | 429 | `daily_limit_reached` | Uygulamanızın günlük gönderim ya da harcama tavanına ulaşıldı | Tavanı panelden yükseltin ya da ertesi günü bekleyin |
+| 429 | `ip_limit_reached` | `client.ip` ile gönderdiğiniz son kullanıcı adresi, uygulamanızın IP limitine ulaştı | `Retry-After` başlığındaki saniye kadar bekleyin; `client.ip` alanında kendi sunucunuzun adresini göndermediğinizden emin olun |
 | 500 | `internal_error` | Bizim tarafımızda bir hata | İsteği yineleyin; sürerse destek ekibimize ulaşın |
 | 503 | `channel_unavailable` | Kod hiçbir kanaldan gönderilemedi | Kısa süre sonra yeniden deneyin; ücret kesilmez |
 | 503 | `session_unavailable` | Doğrulamanın bulunduğu altyapıya şu an ulaşılamıyor | Bu doğrulama kurtarılamaz; yeni bir doğrulama başlatın |

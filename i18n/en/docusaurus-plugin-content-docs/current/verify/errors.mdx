@@ -42,6 +42,7 @@ The Verify API reports the outcome with the HTTP status code. Successful request
 | 409 | `max_sends_reached` | The sends of the verification are used up | Start a new verification |
 | 429 | `rate_limited` | Too many verifications for the same recipient or for the whole application; or a resend while another send is in progress | Wait for the number of seconds in the `Retry-After` header |
 | 429 | `daily_limit_reached` | Your application reached its daily ceiling on sends or on spending | Raise the ceiling in the panel or wait for the next day |
+| 429 | `ip_limit_reached` | The end user address you sent in `client.ip` reached your application's IP limit | Wait for the number of seconds in the `Retry-After` header; make sure you are not sending your own server's address in `client.ip` |
 | 500 | `internal_error` | An error on our side | Repeat the request; contact our support team if it persists |
 | 503 | `channel_unavailable` | The code could not be sent over any channel | Try again shortly; nothing is charged |
 | 503 | `session_unavailable` | The infrastructure that holds the verification cannot be reached right now | This verification cannot be recovered; start a new one |

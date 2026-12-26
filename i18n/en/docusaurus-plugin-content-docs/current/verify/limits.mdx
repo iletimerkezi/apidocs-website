@@ -43,6 +43,39 @@ The application-wide limit is changed on your application's **Security** tab in 
 
 Limits are counted separately on each API address.
 
+## End user's IP address {#ip-adresi}
+
+Requests come from your server, so the service cannot see the end user's IP address. If you send it in the <Badge>client.ip</Badge> field of the [Start a Verification](/dogrulama/baslat) request, you can put IP-based limits on your application. These limits stop abuse such as codes being requested for many numbers from a single address.
+
+```json
+{
+  "to": "+90505xxxxxxx",
+  "client": {
+    "ip": "203.0.113.24"
+  }
+}
+```
+
+There are two limits; both are off by default and are switched on in the panel, on your application's **Security** tab.
+
+| Limit | Description |
+| --- | --- |
+| Verifications per IP per hour | How many verifications one IP address can start in an hour. |
+| Different recipients per IP per hour | How many different recipients one IP address can request codes for in an hour. |
+
+When a limit is exceeded the request gets `429 ip_limit_reached`; the <Badge>Retry-After</Badge> header gives the number of seconds to wait before trying again.
+
+:::caution Do not send your own server's address
+`client.ip` must be the end user's address. If you are behind a proxy or a load balancer, take the end user's real address from the header written by a proxy you trust (such as `X-Forwarded-For`) and send that. If you send your server's address by mistake, all of your users hit the same limit.
+:::
+
+- The field is optional. IP limits are not applied to requests without `client.ip`. An invalid address gets `400 invalid_request`.
+- Non-public addresses (such as `10.x`, `192.168.x`, `127.0.0.1`, `::1`) are recorded but are not counted against the limits.
+- For IPv6 addresses the limit is counted per /64 network.
+- Mobile operators and offices put many users behind a single address; keep the limits generous accordingly.
+- Requests made with a test key and test recipients are not counted against the IP limits.
+- The address you send is written to the verification's record; it is shown in the panel reports and can be searched for.
+
 ## Daily ceilings
 
 To protect your balance against unexpected usage or abuse, you can put daily ceilings on your application. Both are unlimited by default and are set on the **Security** tab.

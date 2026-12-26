@@ -36,6 +36,7 @@ An example that uses every field:
   "purpose": "login",
   "reference": "order-7421",
   "client": {
+    "ip": "203.0.113.24",
     "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
     "platform": "web"
   }
@@ -51,7 +52,7 @@ An example that uses every field:
 | `locale` | No | The language of the message, such as `tr` or `en-US`. When left out, it is chosen from the country code of the number; for an email address, your application's default language is used. |
 | `purpose` | No | The purpose of the verification: `login`, `2fa`, `mfa` or `signup`. Shown as a breakdown in your reports. |
 | `reference` | No | The id of the record in your own system (user, order, etc.), at most 128 characters. It is returned to you in responses and webhooks. |
-| `client` | No | Device information of the end user, for statistics. Takes `user_agent` (at most 512 characters) and `platform` (`web`, `ios` or `android`). Only the browser, operating system and device type are kept; the raw string is not stored. |
+| `client` | No | Device information of the end user. Takes `ip` (the end user's IPv4 or IPv6 address), `user_agent` (at most 512 characters) and `platform` (`web`, `ios` or `android`); all are optional. From `user_agent` only the browser, operating system and device type are kept. For `ip`, see [End user's IP address](/dogrulama/limitler#ip-adresi). |
 | `code` | No | If you want to choose the code yourself: 4–8 letters or digits. When left out, the service generates the code. |
 | `app_id` | No | When sent, it must be the id of the application the key belongs to. |
 
@@ -113,6 +114,7 @@ If the code cannot be sent, no verification is opened and nothing is charged.
 | 403 | `country_blocked` | Your application does not send codes to this country |
 | 429 | `rate_limited` | Too many verifications were started for the same recipient or for the whole application |
 | 429 | `daily_limit_reached` | Your application reached its daily ceiling on sends or on spending |
+| 429 | `ip_limit_reached` | The address you sent in `client.ip` reached your application's IP limit |
 | 503 | `channel_unavailable` | The code could not be sent over any channel; no verification was opened |
 
 See [Error Codes](/dogrulama/hata-kodlari) for the error format and the full list.

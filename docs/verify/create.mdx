@@ -36,6 +36,7 @@ Bütün alanların kullanıldığı bir örnek:
   "purpose": "login",
   "reference": "siparis-7421",
   "client": {
+    "ip": "203.0.113.24",
     "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
     "platform": "web"
   }
@@ -51,7 +52,7 @@ Bütün alanların kullanıldığı bir örnek:
 | `locale` | Hayır | Mesajın dili, `tr` ya da `en-US` gibi. Gönderilmezse numaranın ülke kodundan seçilir; e-posta adresinde uygulamanızın varsayılan dili kullanılır. |
 | `purpose` | Hayır | Doğrulamanın amacı: `login`, `2fa`, `mfa` ya da `signup`. Raporlarınızda kırılım olarak görünür. |
 | `reference` | Hayır | Kendi sisteminizdeki kaydın kimliği (kullanıcı, sipariş vb.), en çok 128 karakter. Yanıtlarda ve webhook'larda size geri döner. |
-| `client` | Hayır | Son kullanıcının cihaz bilgisi, istatistik için. `user_agent` (en çok 512 karakter) ve `platform` (`web`, `ios` ya da `android`) alanlarını alır. Yalnızca tarayıcı, işletim sistemi ve cihaz türü saklanır; ham metin saklanmaz. |
+| `client` | Hayır | Son kullanıcının cihaz bilgisi. `ip` (son kullanıcının IPv4 ya da IPv6 adresi), `user_agent` (en çok 512 karakter) ve `platform` (`web`, `ios` ya da `android`) alanlarını alır; hepsi isteğe bağlıdır. `user_agent` değerinden yalnızca tarayıcı, işletim sistemi ve cihaz türü saklanır. `ip` için [Son kullanıcının IP adresi](/dogrulama/limitler#ip-adresi) bölümüne bakın. |
 | `code` | Hayır | Kodu kendiniz belirlemek isterseniz, 4–8 harf ya da rakam. Gönderilmezse kod servis tarafından üretilir. |
 | `app_id` | Hayır | Gönderilirse anahtarın ait olduğu uygulamanın kimliğiyle aynı olmalıdır. |
 
@@ -113,6 +114,7 @@ Kod gönderilemezse doğrulama açılmaz ve ücret kesilmez.
 | 403 | `country_blocked` | Uygulamanız bu ülkeye kod göndermiyor |
 | 429 | `rate_limited` | Aynı alıcıya ya da uygulamanın tamamında çok fazla doğrulama başlatıldı |
 | 429 | `daily_limit_reached` | Uygulamanızın günlük gönderim ya da harcama tavanına ulaşıldı |
+| 429 | `ip_limit_reached` | `client.ip` ile gönderdiğiniz adres, uygulamanızın IP limitine ulaştı |
 | 503 | `channel_unavailable` | Kod hiçbir kanaldan gönderilemedi; doğrulama açılmadı |
 
 Hata yanıtının biçimi ve bütün kodlar için [Hata Kodları](/dogrulama/hata-kodlari) sayfasına bakın.
