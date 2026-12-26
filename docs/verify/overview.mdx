@@ -74,7 +74,7 @@ Aşağıdaki örneklerde `VERIFY_URL` yukarıdaki adreslerden biri, `VERIFY_KEY`
 curl -X POST "$VERIFY_URL/v1/verifications" \
   -H "Authorization: Bearer $VERIFY_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"to": "+905321234567", "purpose": "login"}'
+  -d '{"to": "+90505xxxxxxx", "purpose": "login"}'
 ```
 
 </TabItem>
@@ -90,7 +90,7 @@ curl_setopt_array($ch, [
         'Authorization: Bearer ' . getenv('VERIFY_KEY'),
         'Content-Type: application/json',
     ],
-    CURLOPT_POSTFIELDS => json_encode(['to' => '+905321234567', 'purpose' => 'login']),
+    CURLOPT_POSTFIELDS => json_encode(['to' => '+90505xxxxxxx', 'purpose' => 'login']),
 ]);
 $verification = json_decode(curl_exec($ch), true);
 
@@ -108,7 +108,7 @@ const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications`, {
     Authorization: `Bearer ${process.env.VERIFY_KEY}`,
     'Content-Type': 'application/json',
   },
-  body: JSON.stringify({ to: '+905321234567', purpose: 'login' }),
+  body: JSON.stringify({ to: '+90505xxxxxxx', purpose: 'login' }),
 });
 const verification = await res.json();
 
@@ -126,7 +126,7 @@ import requests
 res = requests.post(
     os.environ["VERIFY_URL"] + "/v1/verifications",
     headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
-    json={"to": "+905321234567", "purpose": "login"},
+    json={"to": "+90505xxxxxxx", "purpose": "login"},
 )
 verification = res.json()
 
@@ -221,7 +221,7 @@ Bütün uçlar başarılı yanıtta aynı nesneyi döner:
   "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
   "status": "pending",
   "env": "live",
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channel": "sms",
   "locale": "tr",
   "purpose": "login",
@@ -243,7 +243,7 @@ Bütün uçlar başarılı yanıtta aynı nesneyi döner:
 | `id` | Doğrulamanın kimliği. Sonraki bütün isteklerde kullanılır. |
 | `status` | Doğrulamanın durumu, aşağıdaki tabloya bakın. |
 | `env` | Anahtarın ortamı: `live` ya da `test`. |
-| `to` | Alıcı. Telefon numarası uluslararası biçimde (`+905321234567`), e-posta adresi küçük harfle döner. Doğrulama kapandığında maskelenir (`+90532*****67`, `a***@example.com`). |
+| `to` | Alıcı. Telefon numarası uluslararası biçimde (`+90505xxxxxxx`), e-posta adresi küçük harfle döner. Doğrulama kapandığında maskelenir (`+90505*****67`, `a***@example.com`). |
 | `channel` | Kodu en son taşıyan kanal: `sms`, `whatsapp` ya da `email`. |
 | `locale` | Mesajın yazıldığı dil, iki harfli kod (`tr`, `en`…). |
 | `purpose` | İstekte gönderdiğiniz amaç ya da `null`. |

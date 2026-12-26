@@ -22,7 +22,7 @@ Only the <Badge>to</Badge> field is required:
 
 ```json
 {
-  "to": "+905321234567"
+  "to": "+90505xxxxxxx"
 }
 ```
 
@@ -30,7 +30,7 @@ An example that uses every field:
 
 ```json
 {
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channels": ["whatsapp", "sms"],
   "locale": "tr",
   "purpose": "login",
@@ -46,7 +46,7 @@ An example that uses every field:
 
 | Field | Required | Description |
 | --- | --- | --- |
-| `to` | Yes | The phone number or email address the code is sent to. A number is accepted as `+905321234567`, `905321234567`, `05321234567`, `5321234567` or `00905321234567`. Numbers outside Türkiye must include the country code. |
+| `to` | Yes | The phone number or email address the code is sent to. A number is accepted as `+90505xxxxxxx`, `90505xxxxxxx`, `0505xxxxxxx`, `505xxxxxxx` or `0090505xxxxxxx`. Numbers outside Türkiye must include the country code. |
 | `channels` | No | The channels to try for this verification, in order: `sms`, `whatsapp`, `email`. When sent, it replaces the channel order configured for your application in the panel. See [Channels and Routing](/dogrulama/kanallar). |
 | `locale` | No | The language of the message, such as `tr` or `en-US`. When left out, it is chosen from the country code of the number; for an email address, your application's default language is used. |
 | `purpose` | No | The purpose of the verification: `login`, `2fa`, `mfa` or `signup`. Shown as a breakdown in your reports. |
@@ -79,7 +79,7 @@ A successful request returns the [verification object](/dogrulama/giris#dogrulam
   "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
   "status": "pending",
   "env": "live",
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channel": "whatsapp",
   "locale": "tr",
   "purpose": "login",

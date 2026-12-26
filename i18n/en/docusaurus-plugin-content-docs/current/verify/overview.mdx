@@ -74,7 +74,7 @@ In the examples below, `VERIFY_URL` is one of the addresses above and `VERIFY_KE
 curl -X POST "$VERIFY_URL/v1/verifications" \
   -H "Authorization: Bearer $VERIFY_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"to": "+905321234567", "purpose": "login"}'
+  -d '{"to": "+90505xxxxxxx", "purpose": "login"}'
 ```
 
 </TabItem>
@@ -90,7 +90,7 @@ curl_setopt_array($ch, [
         'Authorization: Bearer ' . getenv('VERIFY_KEY'),
         'Content-Type: application/json',
     ],
-    CURLOPT_POSTFIELDS => json_encode(['to' => '+905321234567', 'purpose' => 'login']),
+    CURLOPT_POSTFIELDS => json_encode(['to' => '+90505xxxxxxx', 'purpose' => 'login']),
 ]);
 $verification = json_decode(curl_exec($ch), true);
 
@@ -108,7 +108,7 @@ const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications`, {
     Authorization: `Bearer ${process.env.VERIFY_KEY}`,
     'Content-Type': 'application/json',
   },
-  body: JSON.stringify({ to: '+905321234567', purpose: 'login' }),
+  body: JSON.stringify({ to: '+90505xxxxxxx', purpose: 'login' }),
 });
 const verification = await res.json();
 
@@ -126,7 +126,7 @@ import requests
 res = requests.post(
     os.environ["VERIFY_URL"] + "/v1/verifications",
     headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
-    json={"to": "+905321234567", "purpose": "login"},
+    json={"to": "+90505xxxxxxx", "purpose": "login"},
 )
 verification = res.json()
 
@@ -221,7 +221,7 @@ Every endpoint returns the same object on success:
   "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
   "status": "pending",
   "env": "live",
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channel": "sms",
   "locale": "tr",
   "purpose": "login",
@@ -243,7 +243,7 @@ Every endpoint returns the same object on success:
 | `id` | The id of the verification. Used in every later request. |
 | `status` | The state of the verification, see the table below. |
 | `env` | The environment of the key: `live` or `test`. |
-| `to` | The recipient. A phone number is returned in international format (`+905321234567`), an email address in lower case. It is masked once the verification closes (`+90532*****67`, `a***@example.com`). |
+| `to` | The recipient. A phone number is returned in international format (`+90505xxxxxxx`), an email address in lower case. It is masked once the verification closes (`+90505*****67`, `a***@example.com`). |
 | `channel` | The channel that last carried the code: `sms`, `whatsapp` or `email`. |
 | `locale` | The language the message was written in, as a two-letter code (`tr`, `en`…). |
 | `purpose` | The purpose you sent with the request, or `null`. |

@@ -22,7 +22,7 @@ Yalnızca <Badge>to</Badge> alanı zorunludur:
 
 ```json
 {
-  "to": "+905321234567"
+  "to": "+90505xxxxxxx"
 }
 ```
 
@@ -30,7 +30,7 @@ Bütün alanların kullanıldığı bir örnek:
 
 ```json
 {
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channels": ["whatsapp", "sms"],
   "locale": "tr",
   "purpose": "login",
@@ -46,7 +46,7 @@ Bütün alanların kullanıldığı bir örnek:
 
 | Alan | Zorunlu | Açıklama |
 | --- | --- | --- |
-| `to` | Evet | Kodun gönderileceği telefon numarası ya da e-posta adresi. Numara `+905321234567`, `905321234567`, `05321234567`, `5321234567` ve `00905321234567` biçimlerinde kabul edilir. Türkiye dışındaki numaralar ülke koduyla gönderilmelidir. |
+| `to` | Evet | Kodun gönderileceği telefon numarası ya da e-posta adresi. Numara `+90505xxxxxxx`, `90505xxxxxxx`, `0505xxxxxxx`, `505xxxxxxx` ve `0090505xxxxxxx` biçimlerinde kabul edilir. Türkiye dışındaki numaralar ülke koduyla gönderilmelidir. |
 | `channels` | Hayır | Bu doğrulamada denenecek kanallar, sırasıyla: `sms`, `whatsapp`, `email`. Gönderilirse uygulamanızın panelde ayarlı kanal sırasının yerine geçer. Ayrıntı için [Kanallar ve Yönlendirme](/dogrulama/kanallar) sayfasına bakın. |
 | `locale` | Hayır | Mesajın dili, `tr` ya da `en-US` gibi. Gönderilmezse numaranın ülke kodundan seçilir; e-posta adresinde uygulamanızın varsayılan dili kullanılır. |
 | `purpose` | Hayır | Doğrulamanın amacı: `login`, `2fa`, `mfa` ya da `signup`. Raporlarınızda kırılım olarak görünür. |
@@ -79,7 +79,7 @@ Başarılı istek `201` durum koduyla [doğrulama nesnesini](/dogrulama/giris#do
   "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
   "status": "pending",
   "env": "live",
-  "to": "+905321234567",
+  "to": "+90505xxxxxxx",
   "channel": "whatsapp",
   "locale": "tr",
   "purpose": "login",
