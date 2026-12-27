@@ -41,7 +41,7 @@ Canlı ortamda iki ayrı limit çalışır. Limit aşıldığında istek `429 ra
 
 Uygulama geneli limit panelde uygulamanızın **Güvenlik** sekmesinden değiştirilir. Limitler yalnızca yeni doğrulama başlatırken sayılır; kod kontrolü ve sorgulama istekleri sayılmaz. `Idempotency-Key` ile yinelenen istek limitten ikinci kez düşmez.
 
-Limitler her API adresinde ayrı sayılır.
+Limitler ve günlük tavanlar iki API adresinin toplamı üzerinden sayılır; isteklerinizi iki adrese bölmek limiti artırmaz. Adresler saydıklarını birbirine birkaç saniye içinde bildirdiği için, aynı anda iki adrese yoğun istek gönderen bir uygulama limiti az miktarda aşabilir.
 
 ## Son kullanıcının IP adresi {#ip-adresi}
 

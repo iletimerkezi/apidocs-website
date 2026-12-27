@@ -6,9 +6,8 @@ sidebar_label: Introduction
 sidebar_position: 0
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 import Badge from '@site/src/components/Badge';
+import RequestURL from '@site/src/components/RequestURL';
 import {VERIFY_URL, VERIFY_URL_2} from '@site/src/verify';
 
 # Verify (OTP) API
@@ -38,7 +37,7 @@ The service runs on two independent infrastructures and has two addresses. Every
 
 You can send your requests to either address. A verification started on one address can be checked on the other; the request is passed on to the side that holds the verification. If one address does not respond, it is safe to send the same request to the other one. When you repeat a start request, use the [Idempotency-Key](/dogrulama/baslat#idempotency-key) header so that a second code is not sent.
 
-All requests and responses are JSON, encoded in UTF-8. Send the <Badge>Content-Type: application/json</Badge> header on requests that have a body.
+All requests and responses are JSON, encoded in UTF-8. Send the <Badge>Content-Type: application/json</Badge> header on requests that have a body. A request body can be at most 10,000 bytes; larger requests get `400 invalid_request`.
 
 ## Authentication
 
@@ -63,152 +62,49 @@ A key of one application cannot see the verifications of another application; su
 
 ## Quick start
 
-In the examples below, `VERIFY_URL` is one of the addresses above and `VERIFY_KEY` is your API key.
+A verification takes two requests. Send your API key in the <Badge>Authorization</Badge> header of both.
 
 ### 1. Send the code
 
-<Tabs groupId="verify-lang">
-<TabItem value="curl" label="cURL">
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications`} />
 
-```bash
-curl -X POST "$VERIFY_URL/v1/verifications" \
-  -H "Authorization: Bearer $VERIFY_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"to": "+90505xxxxxxx", "purpose": "login"}'
+```json title="Request body"
+{
+  "to": "+90505xxxxxxx",
+  "purpose": "login"
+}
 ```
-
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-$ch = curl_init(getenv('VERIFY_URL') . '/v1/verifications');
-curl_setopt_array($ch, [
-    CURLOPT_POST => true,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER => [
-        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
-        'Content-Type: application/json',
-    ],
-    CURLOPT_POSTFIELDS => json_encode(['to' => '+90505xxxxxxx', 'purpose' => 'login']),
-]);
-$verification = json_decode(curl_exec($ch), true);
-
-// Keep it for the check request
-$verificationId = $verification['id'];
-```
-
-</TabItem>
-<TabItem value="node" label="Node.js">
-
-```js
-const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({ to: '+90505xxxxxxx', purpose: 'login' }),
-});
-const verification = await res.json();
-
-// Keep it for the check request
-const verificationId = verification.id;
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-import os
-import requests
-
-res = requests.post(
-    os.environ["VERIFY_URL"] + "/v1/verifications",
-    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
-    json={"to": "+90505xxxxxxx", "purpose": "login"},
-)
-verification = res.json()
-
-# Keep it for the check request
-verification_id = verification["id"]
-```
-
-</TabItem>
-</Tabs>
 
 The response returns the [verification object](#dogrulama-nesnesi) with status `201`. Store the `id` field.
 
+```json title="Server response (shortened)"
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "pending",
+  "channel": "sms",
+  "attempts_left": 5,
+  "expires_at": "2026-12-21T23:21:17.352Z"
+}
+```
+
 ### 2. Check the code the user typed
 
-<Tabs groupId="verify-lang">
-<TabItem value="curl" label="cURL">
+Replace `{id}` in the address with the `id` value of the first response.
 
-```bash
-curl -X POST "$VERIFY_URL/v1/verifications/ver_c10neexx8mnt6dpcnw4m7s7mshf/check" \
-  -H "Authorization: Bearer $VERIFY_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"code": "482913"}'
-```
+<RequestURL type="POST" url={`${VERIFY_URL}/v1/verifications/{id}/check`} />
 
-</TabItem>
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-$ch = curl_init(getenv('VERIFY_URL') . "/v1/verifications/$verificationId/check");
-curl_setopt_array($ch, [
-    CURLOPT_POST => true,
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_HTTPHEADER => [
-        'Authorization: Bearer ' . getenv('VERIFY_KEY'),
-        'Content-Type: application/json',
-    ],
-    CURLOPT_POSTFIELDS => json_encode(['code' => $_POST['code']]),
-]);
-$result = json_decode(curl_exec($ch), true);
-
-if (($result['status'] ?? null) === 'approved') {
-    // The user is verified
+```json title="Request body"
+{
+  "code": "482913"
 }
 ```
 
-</TabItem>
-<TabItem value="node" label="Node.js">
-
-```js
-const res = await fetch(`${process.env.VERIFY_URL}/v1/verifications/${verificationId}/check`, {
-  method: 'POST',
-  headers: {
-    Authorization: `Bearer ${process.env.VERIFY_KEY}`,
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({ code: userInput }),
-});
-const result = await res.json();
-
-if (result.status === 'approved') {
-  // The user is verified
+```json title="Server response (shortened)"
+{
+  "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+  "status": "approved"
 }
 ```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-res = requests.post(
-    os.environ["VERIFY_URL"] + f"/v1/verifications/{verification_id}/check",
-    headers={"Authorization": "Bearer " + os.environ["VERIFY_KEY"]},
-    json={"code": user_input},
-)
-result = res.json()
-
-if result.get("status") == "approved":
-    pass  # The user is verified
-```
-
-</TabItem>
-</Tabs>
 
 The user is verified when the `status` field is `approved`. When you try it with a test key, send `000000` as the code.
 

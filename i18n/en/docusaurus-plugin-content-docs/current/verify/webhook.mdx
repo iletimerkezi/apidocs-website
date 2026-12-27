@@ -4,8 +4,6 @@ sidebar_label: Webhook
 sidebar_position: 8
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
 import Badge from '@site/src/components/Badge';
 
 # Webhook
@@ -18,9 +16,10 @@ Events are sent to the address you define on your application's **Webhook** tab 
 
 The address must meet these conditions:
 
-- It must start with `https`.
+- It must start with `https` and use the standard port (443); no other port can be given in the address.
 - It must be a public host name; IP addresses and local names (such as `localhost`) are not accepted.
 - It must not contain a user name or password.
+- It can be at most 2048 characters.
 - Redirects (3xx) are not followed.
 
 ## Events
@@ -100,111 +99,7 @@ When verifying, keep these in mind:
 2. Compare with a constant-time function.
 3. To guard against replayed requests, reject requests whose `t` value is too old (older than 5 minutes, for example).
 
-<Tabs groupId="verify-lang">
-<TabItem value="php" label="PHP">
-
-```php
-<?php
-$secret  = getenv('VERIFY_WEBHOOK_SECRET');
-$payload = file_get_contents('php://input');
-$header  = $_SERVER['HTTP_X_VERIFY_SIGNATURE'] ?? '';
-
-if (!preg_match('/^t=(\d+),v1=([0-9a-f]+)$/', $header, $m)) {
-    http_response_code(400);
-    exit;
-}
-[, $t, $v1] = $m;
-
-$expected = hash_hmac('sha256', $t . '.' . $payload, $secret);
-if (!hash_equals($expected, $v1) || abs(time() - (int) $t) > 300) {
-    http_response_code(400);
-    exit;
-}
-
-$event = json_decode($payload, true);
-if ($event['type'] === 'verification.approved') {
-    // Find your own record with $event['data']['reference']
-}
-
-http_response_code(200);
-```
-
-</TabItem>
-<TabItem value="node" label="Node.js">
-
-```js
-const crypto = require('crypto');
-const express = require('express');
-
-const app = express();
-
-// The raw body is needed: use express.raw() instead of express.json()
-app.post('/webhooks/verify', express.raw({ type: 'application/json' }), (req, res) => {
-  const m = /^t=(\d+),v1=([0-9a-f]+)$/.exec(req.get('X-Verify-Signature') || '');
-  if (!m) return res.sendStatus(400);
-  const [, t, v1] = m;
-
-  const expected = crypto
-    .createHmac('sha256', process.env.VERIFY_WEBHOOK_SECRET)
-    .update(`${t}.${req.body}`)
-    .digest('hex');
-
-  const valid =
-    expected.length === v1.length &&
-    crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1)) &&
-    Math.abs(Date.now() / 1000 - Number(t)) <= 300;
-  if (!valid) return res.sendStatus(400);
-
-  const event = JSON.parse(req.body);
-  if (event.type === 'verification.approved') {
-    // Find your own record with event.data.reference
-  }
-
-  res.sendStatus(200);
-});
-```
-
-</TabItem>
-<TabItem value="python" label="Python">
-
-```python
-import hashlib
-import hmac
-import json
-import os
-import re
-import time
-
-from flask import Flask, request
-
-app = Flask(__name__)
-
-
-@app.post("/webhooks/verify")
-def verify_webhook():
-    payload = request.get_data()  # raw body
-    m = re.fullmatch(r"t=(\d+),v1=([0-9a-f]+)", request.headers.get("X-Verify-Signature", ""))
-    if not m:
-        return "", 400
-    t, v1 = m.groups()
-
-    expected = hmac.new(
-        os.environ["VERIFY_WEBHOOK_SECRET"].encode(),
-        t.encode() + b"." + payload,
-        hashlib.sha256,
-    ).hexdigest()
-    if not hmac.compare_digest(expected, v1) or abs(time.time() - int(t)) > 300:
-        return "", 400
-
-    event = json.loads(payload)
-    if event["type"] == "verification.approved":
-        pass  # Find your own record with event["data"]["reference"]
-
-    return "", 200
-```
-
-</TabItem>
-</Tabs>
+Example: if your secret is `my-secret`, `t` is `1798067818` and the body is `{"id":"evt_1"}`, the string to digest is `1798067818.{"id":"evt_1"}`. The HMAC-SHA256 digest of this string with the key `my-secret` must equal the `v1` value in the header.
 
 ## Delivery and retries
 

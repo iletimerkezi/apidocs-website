@@ -41,7 +41,7 @@ Two separate limits work in the live environment. When a limit is exceeded the r
 
 The application-wide limit is changed on your application's **Security** tab in the panel. Limits are counted only when a new verification is started; check and retrieve requests are not counted. A request repeated with an `Idempotency-Key` is not counted a second time.
 
-Limits are counted separately on each API address.
+Limits and daily ceilings are counted over both API addresses together; splitting your requests between the two addresses does not raise a limit. The addresses report their counts to each other within a few seconds, so an application that sends heavy traffic to both at the same moment can exceed a limit by a small amount.
 
 ## End user's IP address {#ip-adresi}
 
