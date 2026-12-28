@@ -1,0 +1,109 @@
+---
+slug: /dogrulama/webhook
+sidebar_label: Webhook
+sidebar_position: 8
+---
+
+import Badge from '@site/src/components/Badge';
+
+# Webhook
+
+Bir doğrulamanın başına gelenleri (başlatıldı, kod yeniden gönderildi, doğrulandı, süresi doldu…) sunucunuza anında bildirmemizi isterseniz webhook kullanabilirsiniz. Olaylar, HTTP protokolünün POST metodu ile JSON biçiminde sizin adresinize gönderilir.
+
+## İstek yapılacak adres
+
+Panelde uygulamanızın **Webhook** sekmesinde tanımladığınız adrese gönderilir. Adresle birlikte bir **gizli anahtar** (secret) belirlenir; gelen isteklerin bizden geldiğini bu anahtarla doğrularsınız.
+
+Adres şu koşulları sağlamalıdır:
+
+- `https` ile başlamalı ve standart portu (443) kullanmalıdır; adreste başka bir port belirtilemez.
+- Herkese açık bir alan adı olmalıdır; IP adresi ve yerel adlar (`localhost` gibi) kabul edilmez.
+- Kullanıcı adı ve parola içermemelidir.
+- En çok 2048 karakter olabilir.
+- Yönlendirmeler (3xx) izlenmez.
+
+## Olaylar
+
+| Olay | Ne zaman |
+| --- | --- |
+| `verification.created` | Doğrulama başlatıldı ve ilk kod gönderildi |
+| `verification.sent` | Kod yeniden gönderildi: yeniden gönderme isteğiyle ya da kendiliğinden kanal geçişiyle |
+| `verification.approved` | Kod doğru girildi |
+| `verification.failed` | Deneme hakkı bitti |
+| `verification.expired` | Süre doldu |
+| `verification.canceled` | Doğrulama iptal edildi |
+
+## İstek İçeriği (Body)
+
+```json title="Webhook içerisinde size POST edilecek isteğin içeriği"
+{
+  "id": "evt_c10neexx8mnt6dpcnw4m7s7mshf_approved",
+  "type": "verification.approved",
+  "created_at": "2026-12-21T23:16:58.104Z",
+  "data": {
+    "id": "ver_c10neexx8mnt6dpcnw4m7s7mshf",
+    "status": "approved",
+    "env": "live",
+    "to": "+90505*****67",
+    "channel": "sms",
+    "locale": "tr",
+    "purpose": "login",
+    "reference": "siparis-7421",
+    "attempts": 0,
+    "attempts_left": 5,
+    "sends": 1,
+    "sends_left": 4,
+    "delivery": null,
+    "test_recipient": false,
+    "created_at": "2026-12-21T23:16:17.352Z",
+    "expires_at": "2026-12-21T23:21:17.352Z",
+    "closed_at": "2026-12-21T23:16:58.104Z"
+  }
+}
+```
+
+### Tanımlar
+
+| Alan | Açıklama |
+| --- | --- |
+| `id` | Olayın kimliği. Aynı olay birden çok kez gelirse kimlik aynıdır. |
+| `type` | Olayın türü, yukarıdaki tablodan biri. |
+| `created_at` | Olayın gerçekleştiği zaman (ISO 8601, UTC). |
+| `data` | Doğrulamanın olay anındaki hâli. Alanlar [doğrulama nesnesi](/dogrulama/giris#dogrulama-nesnesi) ile aynıdır. |
+
+Kod hiçbir olayda yer almaz. Doğrulamayı kendi kaydınızla eşleştirmek için başlatırken gönderdiğiniz `reference` alanını kullanabilirsiniz.
+
+### Başlıklar
+
+| Başlık | Açıklama |
+| --- | --- |
+| `X-Verify-Event` | Olayın türü, örneğin `verification.approved` |
+| `X-Verify-Event-Id` | Olayın kimliği |
+| `X-Verify-Signature` | İsteğin imzası |
+| `User-Agent` | `iletimerkezi-verify/1` |
+
+## İmzayı doğrulamak
+
+Her istek <Badge>X-Verify-Signature</Badge> başlığı taşır:
+
+```
+X-Verify-Signature: t=1798067818,v1=5b3f0c1e…
+```
+
+- `t`, isteğin gönderildiği zamandır (Unix zamanı, saniye).
+- `v1`, `t` değeri, bir nokta ve isteğin ham gövdesinin birleşiminden (`<t>.<gövde>`) oluşan metnin, webhook gizli anahtarınızla hesaplanan HMAC-SHA256 özetidir (onaltılık).
+
+Doğrularken şunlara dikkat edin:
+
+1. Özeti, gövdeyi JSON olarak ayrıştırmadan önce **ham hâli** üzerinden hesaplayın.
+2. Karşılaştırmayı sabit zamanlı bir fonksiyonla yapın.
+3. Eski isteklerin yeniden gönderilmesine karşı, `t` değeri çok eski (örneğin 5 dakikadan eski) olan istekleri reddedin.
+
+Örnek: gizli anahtarınız `gizli-anahtar`, `t` değeri `1798067818` ve gövde `{"id":"evt_1"}` ise, özeti alınacak metin `1798067818.{"id":"evt_1"}` olur. Bu metnin `gizli-anahtar` anahtarıyla HMAC-SHA256 özeti, başlıktaki `v1` değerine eşit olmalıdır.
+
+## Teslim ve yeniden deneme
+
+- Adresiniz 5 saniye içinde `2xx` durum koduyla yanıt vermelidir. Uzun süren işleri yanıtı döndükten sonra yapın.
+- Yanıt alınamazsa olay 30 saniye, 2 dakika, 10 dakika, 1 saat ve 3 saat sonra yeniden gönderilir. Son denemede de yanıt alınamazsa olay bırakılır.
+- Aynı olay birden çok kez gelebilir. Olayın `id` değerini saklayıp daha önce işlediğiniz olayları atlayın.
+- Olayların sırası garanti edilmez. Güncel durumdan emin olmak için `data.status` alanına ya da [Doğrulama Sorgula](/dogrulama/sorgula) ucuna bakın.

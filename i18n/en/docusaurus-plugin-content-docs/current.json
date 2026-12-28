@@ -174,5 +174,9 @@
   "sidebar.tutorialSidebar.category.SMS Rapor Özetleri": {
     "message": "SMS Report Summaries",
     "description": "The label for category SMS Rapor Özetleri in sidebar tutorialSidebar"
+  },
+  "sidebar.tutorialSidebar.category.Doğrulama (OTP) API": {
+    "message": "Verify (OTP) API",
+    "description": "The label for category Doğrulama (OTP) API in sidebar tutorialSidebar"
   }
 }

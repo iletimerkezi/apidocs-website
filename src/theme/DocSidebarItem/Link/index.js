@@ -7,10 +7,13 @@ import isInternalUrl from '@docusaurus/isInternalUrl';
 import IconExternalLink from '@theme/Icon/ExternalLink';
 import styles from './styles.module.css';
 
+// GET ile çağrılan sayfalar; diğer uç sayfaları menüde POST etiketi alır.
 const getList = [
-	'/sms/gonder/get/',
-	'/en/sms/send/get/'
+	'/sms/gonder/get',
+	'/en/sms/gonder/get'
 ]
+
+const isGet = (href) => getList.includes(href.replace(/\/+$/, ''));
 
 function isActiveSidebarItem(item, activePath) {
 
@@ -58,7 +61,7 @@ export default function DocSidebarItemLink({
         {...props}>
         {label}
         {level === 3 ? (
-					getList.includes(href) ?
+					isGet(href) ?
 						<span className="menu-get">GET</span> : <span className="menu-post">POST</span>
         ) : null}
         {!isInternalLink && <IconExternalLink />}
